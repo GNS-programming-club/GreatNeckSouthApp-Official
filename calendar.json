@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T13:32:10.864Z",
+  "generatedAt": "2026-12-02T04:40:12.420Z",
   "events": [
     {
       "id": "62e8f27d-e40c-5d98-92e0-ea5a6a27cfdd",
@@ -36,6 +36,15 @@
       "allDay": true,
       "start": "2026-11-30",
       "end": "2026-11-30"
+    },
+    {
+      "id": "15139864-1f63-5b8c-9e82-6c0e3d289e2e",
+      "title": "Hidden in Plain Sight: Asian Americans and the Making of America",
+      "source": "district",
+      "location": "William A. Shine Great Neck South High School, 341 Lakeville Rd, Lake Success, NY 11020, USA",
+      "allDay": false,
+      "start": "2026-12-01T19:00:00-05:00",
+      "end": "2026-12-01T21:00:00-05:00"
     },
     {
       "id": "c3811f2e-b09b-5cfc-b174-43c6b8e710ff",
