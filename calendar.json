@@ -1,15 +1,6 @@
 {
-  "generatedAt": "2026-12-04T06:06:21.013Z",
+  "generatedAt": "2026-12-05T14:29:13.234Z",
   "events": [
-    {
-      "id": "e63a89ea-0364-59d0-8dbb-54388322dab3",
-      "title": "SCHOOLS CLOSED - Thanksgiving Recess",
-      "source": "district",
-      "location": null,
-      "allDay": true,
-      "start": "2026-11-27",
-      "end": "2026-11-27"
-    },
     {
       "id": "f3b0372b-7e87-5f3a-aef1-ee79d3b2aaec",
       "title": "Pre Kindergarten Registration Opens for the 2027-28 School Year",
