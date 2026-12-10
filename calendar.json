@@ -1,15 +1,6 @@
 {
-  "generatedAt": "2026-12-09T16:59:35.627Z",
+  "generatedAt": "2026-12-10T06:57:38.554Z",
   "events": [
-    {
-      "id": "c3811f2e-b09b-5cfc-b174-43c6b8e710ff",
-      "title": "SEPTA Mtg",
-      "source": "district",
-      "location": null,
-      "allDay": false,
-      "start": "2026-12-02T19:00:00-05:00",
-      "end": "2026-12-02T20:00:00-05:00"
-    },
     {
       "id": "417db84f-30eb-551d-9d64-3a7aac964f04",
       "title": "Pre-K & Elementary Report Card Portal Opens",
@@ -999,6 +990,15 @@
       "allDay": true,
       "start": "2027-03-19",
       "end": "2027-03-19"
+    },
+    {
+      "id": "9b40089e-9e86-5930-9d4d-d9c4e78847c3",
+      "title": "NYRR Volunteer @ United Half Expo",
+      "source": "district",
+      "location": null,
+      "allDay": false,
+      "start": "2027-03-19T12:30:00-04:00",
+      "end": "2027-03-19T17:00:00-04:00"
     },
     {
       "id": "5ad7dac7-12cf-5b56-ac51-8edc88c73612",
