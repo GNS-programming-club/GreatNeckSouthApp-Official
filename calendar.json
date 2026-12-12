@@ -1,24 +1,6 @@
 {
-  "generatedAt": "2026-12-10T06:57:38.554Z",
+  "generatedAt": "2026-12-12T08:50:17.519Z",
   "events": [
-    {
-      "id": "417db84f-30eb-551d-9d64-3a7aac964f04",
-      "title": "Pre-K & Elementary Report Card Portal Opens",
-      "source": "district",
-      "location": null,
-      "allDay": true,
-      "start": "2026-12-04",
-      "end": "2026-12-04"
-    },
-    {
-      "id": "9fa3c1c6-68c0-5823-825d-72cf2021461c",
-      "title": "Hanukkah begins at sunset",
-      "source": "holiday",
-      "location": null,
-      "allDay": true,
-      "start": "2026-12-04",
-      "end": "2026-12-04"
-    },
     {
       "id": "ceb50d6f-e6c6-55a1-a21d-b512a002e81e",
       "title": "HS SAT",
