@@ -1,24 +1,6 @@
 {
-  "generatedAt": "2026-12-16T00:30:59.913Z",
+  "generatedAt": "2026-12-16T12:32:40.299Z",
   "events": [
-    {
-      "id": "a9f832d2-26fe-5deb-bb87-ee156e227e65",
-      "title": "Feast of the Immaculate Conception",
-      "source": "holiday",
-      "location": null,
-      "allDay": true,
-      "start": "2026-12-08",
-      "end": "2026-12-08"
-    },
-    {
-      "id": "9ff61569-ef74-5a33-8538-fcab34e930fe",
-      "title": "Board of Education Public Action Mtg at EMB",
-      "source": "district",
-      "location": "EMB",
-      "allDay": false,
-      "start": "2026-12-08T19:30:00-05:00",
-      "end": "2026-12-08T20:30:00-05:00"
-    },
     {
       "id": "84bae4ed-b4a8-5bc7-bf0a-b4f7e6df4b50",
       "title": "Winter Concert I",
