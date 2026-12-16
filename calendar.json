@@ -1,15 +1,6 @@
 {
-  "generatedAt": "2026-12-15T03:49:02.522Z",
+  "generatedAt": "2026-12-16T00:30:59.913Z",
   "events": [
-    {
-      "id": "09ae18db-7c42-515a-92b3-f86f5f84e34b",
-      "title": "Pearl Harbor Remembrance Day",
-      "source": "holiday",
-      "location": null,
-      "allDay": true,
-      "start": "2026-12-07",
-      "end": "2026-12-07"
-    },
     {
       "id": "a9f832d2-26fe-5deb-bb87-ee156e227e65",
       "title": "Feast of the Immaculate Conception",
