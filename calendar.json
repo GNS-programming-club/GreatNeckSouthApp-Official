@@ -1,15 +1,6 @@
 {
-  "generatedAt": "2026-12-16T12:32:40.299Z",
+  "generatedAt": "2026-12-18T08:28:23.101Z",
   "events": [
-    {
-      "id": "84bae4ed-b4a8-5bc7-bf0a-b4f7e6df4b50",
-      "title": "Winter Concert I",
-      "source": "school",
-      "location": "South Middle",
-      "allDay": false,
-      "start": "2026-12-10T19:00:00-05:00",
-      "end": "2026-12-10T21:00:00-05:00"
-    },
     {
       "id": "61a07794-2c7a-5dcd-bb22-f460a2b65fff",
       "title": "Improv Night I",
