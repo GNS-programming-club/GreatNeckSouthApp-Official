@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T08:28:23.101Z",
+  "generatedAt": "2026-12-18T15:50:49.383Z",
   "events": [
     {
       "id": "61a07794-2c7a-5dcd-bb22-f460a2b65fff",
@@ -207,15 +207,6 @@
       "allDay": true,
       "start": "2027-01-08",
       "end": "2027-01-08"
-    },
-    {
-      "id": "5df90ae2-a2e6-5eb3-9cd8-0f00d2f01e0c",
-      "title": "Coffee House I",
-      "source": "school",
-      "location": "GP Room",
-      "allDay": false,
-      "start": "2027-01-08T19:00:00-05:00",
-      "end": "2027-01-08T21:00:00-05:00"
     },
     {
       "id": "ad8c958e-32e3-500e-8a8e-740fc5e7126b",
@@ -1800,6 +1791,15 @@
       "allDay": true,
       "start": "2027-06-11",
       "end": "2027-06-11"
+    },
+    {
+      "id": "5df90ae2-a2e6-5eb3-9cd8-0f00d2f01e0c",
+      "title": "Coffee House I",
+      "source": "school",
+      "location": "GP Room",
+      "allDay": false,
+      "start": "2027-06-11T19:00:00-04:00",
+      "end": "2027-06-11T21:00:00-04:00"
     },
     {
       "id": "e3074ea4-7fd2-5a82-9604-cd7c55748379",
