@@ -1,24 +1,6 @@
 {
-  "generatedAt": "2026-12-19T06:27:18.000Z",
+  "generatedAt": "2026-12-20T08:22:05.382Z",
   "events": [
-    {
-      "id": "2f2232dd-2c3e-52d2-bf25-3fc1354a86bc",
-      "title": "Hanukkah ends",
-      "source": "holiday",
-      "location": null,
-      "allDay": true,
-      "start": "2026-12-12",
-      "end": "2026-12-12"
-    },
-    {
-      "id": "a899b046-86ed-59fe-9084-c819b7299807",
-      "title": "ACT",
-      "source": "district",
-      "location": null,
-      "allDay": true,
-      "start": "2026-12-12",
-      "end": "2026-12-12"
-    },
     {
       "id": "bd8302d4-4a4d-52fd-ad1d-9d218989077a",
       "title": "Winter Concert II",
