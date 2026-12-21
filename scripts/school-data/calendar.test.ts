@@ -13,6 +13,7 @@ function allDay(startDate: string, exclusiveEndDate: string): IcsEvent {
     location: '',
     start: { kind: 'date', date: startDate },
     end: { kind: 'date', date: exclusiveEndDate },
+    recurrenceId: null,
   };
 }
 
@@ -23,6 +24,7 @@ function timed(dateTime: string): IcsEvent {
     location: '',
     start: { kind: 'local', dateTime, timeZone: 'America/New_York' },
     end: { kind: 'local', dateTime, timeZone: 'America/New_York' },
+    recurrenceId: null,
   };
 }
 
@@ -33,6 +35,7 @@ function utc(dateTime: string): IcsEvent {
     location: '',
     start: { kind: 'utc', dateTime },
     end: null,
+    recurrenceId: null,
   };
 }
 
@@ -106,6 +109,19 @@ test('drops events that ended more than 7 days ago', () => {
   assert.deepEqual(
     events.map((event) => event.start),
     ['2026-11-04']
+  );
+});
+
+test('gives a changed instance of a repeating event its own id', () => {
+  const series = { ...timed('2026-11-12T19:00:00'), uid: 'club-meeting' };
+  const changedInstance = {
+    ...timed('2026-11-19T20:00:00'),
+    uid: 'club-meeting',
+    recurrenceId: '20261119T190000',
+  };
+  assert.deepEqual(
+    toCalendarEvents([series, changedInstance], 'school', now).map((event) => event.id),
+    ['club-meeting', 'club-meeting#20261119T190000']
   );
 });
 

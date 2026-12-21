@@ -55,7 +55,7 @@ export default function WelcomeScreen() {
 
   const finish = async () => {
     setIsBusy(true);
-    await completeOnboarding();
+    await completeOnboarding().catch(() => undefined);
     router.replace('/');
   };
 

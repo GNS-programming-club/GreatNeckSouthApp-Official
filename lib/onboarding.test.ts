@@ -56,8 +56,25 @@ test('lets the student into the app when storage cannot be read', async () => {
   assert.equal(await hasCompletedOnboarding(unreadableStore), true);
 });
 
-test('finishes the welcome flow even when storage cannot be written', async () => {
-  await assert.doesNotReject(markOnboardingComplete(unreadableStore));
+function unwritableStore(): KeyValueStore {
+  return {
+    getItem: async () => null,
+    setItem: async () => {
+      throw new Error('storage full');
+    },
+  };
+}
+
+test('reports when completing the welcome flow cannot be saved', async () => {
+  await assert.rejects(markOnboardingComplete(unwritableStore()), /storage full/);
+});
+
+test('skips the welcome flow for the rest of the session even when completion was not saved', async () => {
+  const store = unwritableStore();
+
+  await markOnboardingComplete(store).catch(() => undefined);
+
+  assert.equal(await hasCompletedOnboarding(store), true);
 });
 
 test('moves to the next page from an early step', () => {

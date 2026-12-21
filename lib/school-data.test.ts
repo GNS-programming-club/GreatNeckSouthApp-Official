@@ -10,6 +10,7 @@ import {
   nextEventAfter,
   parseAnnouncementsFile,
   parseCalendarFile,
+  schoolDataRetryDelay,
   type CalendarEvent,
 } from './school-data.ts';
 
@@ -80,6 +81,132 @@ test('drops a deck address that is not an https Google Slides link', () => {
     parseAnnouncementsFile({ generatedAt: 'x', deckUrl: 'not a url', items })?.deckUrl,
     null
   );
+});
+
+test('keeps the deck address the publisher writes for the Slides presenter view', () => {
+  const deckUrl =
+    'https://docs.google.com/presentation/d/1SUIhXFy_Sl0eaCF-TgDycv273qTtNZpgEAQQbZ_k7Cg/present';
+  assert.equal(parseAnnouncementsFile({ generatedAt: 'x', deckUrl, items: [] })?.deckUrl, deckUrl);
+});
+
+test('drops a Google address that is not a Slides presentation', () => {
+  assert.equal(
+    parseAnnouncementsFile({
+      generatedAt: 'x',
+      deckUrl: 'https://docs.google.com/url?q=https://evil.example',
+      items: [],
+    })?.deckUrl,
+    null
+  );
+});
+
+test('drops a Slides address whose deck id is missing', () => {
+  assert.equal(
+    parseAnnouncementsFile({
+      generatedAt: 'x',
+      deckUrl: 'https://docs.google.com/presentation/d/',
+      items: [],
+    })?.deckUrl,
+    null
+  );
+});
+
+test('rejects a calendar file with an event whose start is not a date', () => {
+  assert.equal(parseCalendarFile({ generatedAt: 'x', events: [event({ start: 'soon' })] }), null);
+});
+
+test('rejects a calendar file with an event whose end is an impossible date', () => {
+  assert.equal(
+    parseCalendarFile({ generatedAt: 'x', events: [event({ end: '2030-13-45' })] }),
+    null
+  );
+});
+
+test('rejects a calendar file with an event on a day the month does not have', () => {
+  assert.equal(
+    parseCalendarFile({ generatedAt: 'x', events: [event({ start: '2030-02-30' })] }),
+    null
+  );
+});
+
+test('accepts a timed event written with a UTC offset', () => {
+  const concert = event({
+    allDay: false,
+    start: '2030-09-03T19:00:00-04:00',
+    end: '2030-09-03T21:00:00-04:00',
+  });
+  assert.deepEqual(parseCalendarFile({ generatedAt: 'x', events: [concert] })?.events, [concert]);
+});
+
+test('shortens an event title longer than 300 characters', () => {
+  const file = parseCalendarFile({
+    generatedAt: 'x',
+    events: [event({ title: 'a'.repeat(5000) })],
+  });
+  assert.equal(file?.events[0].title.length, 300);
+});
+
+test('shortens an event location longer than 200 characters', () => {
+  const file = parseCalendarFile({
+    generatedAt: 'x',
+    events: [event({ location: 'b'.repeat(5000) })],
+  });
+  assert.equal(file?.events[0].location?.length, 200);
+});
+
+test('keeps at most 2000 calendar events', () => {
+  const events = Array.from({ length: 2500 }, () => event({}));
+  assert.equal(parseCalendarFile({ generatedAt: 'x', events })?.events.length, 2000);
+});
+
+test('shortens announcement text longer than 2000 characters', () => {
+  const file = parseAnnouncementsFile({
+    generatedAt: 'x',
+    items: [{ id: 'a1', text: 'c'.repeat(9000) }],
+  });
+  assert.equal(file?.items[0].text.length, 2000);
+});
+
+test('shortens an announcement title longer than 300 characters', () => {
+  const file = parseAnnouncementsFile({
+    generatedAt: 'x',
+    items: [{ id: 'a1', title: 'd'.repeat(9000), text: 'Hi' }],
+  });
+  assert.equal(file?.items[0].title?.length, 300);
+});
+
+test('shortens an announcement club name longer than 200 characters', () => {
+  const file = parseAnnouncementsFile({
+    generatedAt: 'x',
+    items: [{ id: 'a1', club: 'e'.repeat(9000), text: 'Hi' }],
+  });
+  assert.equal(file?.items[0].club?.length, 200);
+});
+
+test('keeps at most 100 announcements', () => {
+  const items = Array.from({ length: 150 }, () => ({ id: 'a1', text: 'Hi' }));
+  assert.equal(parseAnnouncementsFile({ generatedAt: 'x', items })?.items.length, 100);
+});
+
+test('marks a shortened text with an ellipsis', () => {
+  const file = parseAnnouncementsFile({
+    generatedAt: 'x',
+    items: [{ id: 'a1', text: 'c'.repeat(9000) }],
+  });
+  assert.equal(file?.items[0].text.endsWith('…'), true);
+});
+
+test('waits 30 seconds before the first retry of a failed school data fetch', () => {
+  assert.equal(schoolDataRetryDelay(1), 30_000);
+});
+
+test('waits 2 minutes before the second retry of a failed school data fetch', () => {
+  assert.equal(schoolDataRetryDelay(2), 120_000);
+});
+
+test('waits at most 5 minutes between retries of a failed school data fetch', () => {
+  assert.equal(schoolDataRetryDelay(3), 300_000);
+  assert.equal(schoolDataRetryDelay(40), 300_000);
 });
 
 test('rejects an announcements file whose item title is not text', () => {

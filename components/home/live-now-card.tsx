@@ -17,29 +17,18 @@ import {
 } from '@/constants/theme';
 import { useTheme } from '@/contexts/theme-context';
 import { useLivePeriod } from '@/hooks/use-live-period';
-import { appClock } from '@/lib/clock';
-import { fromIsoDate, type DayLetter, type DayStatus } from '@/lib/day-letters';
+import { useSchoolDay } from '@/hooks/use-school-day';
+import { useTodayIso } from '@/hooks/use-today-iso';
+import type { DayLetter } from '@/lib/day-letters';
+import { nextSchoolDayLabel } from '@/lib/school-day';
 
 const METAL_RIM_WIDTH = 3;
 
 type LiveNowCardProps = {
-  todayStatus: DayStatus;
   nextSchoolDay: { date: string; letter: DayLetter } | null;
 };
 
-function nextSchoolDayLabel(nextSchoolDay: LiveNowCardProps['nextSchoolDay']): string | null {
-  if (!nextSchoolDay) {
-    return null;
-  }
-
-  const weekday = fromIsoDate(nextSchoolDay.date).toLocaleDateString(undefined, {
-    weekday: 'short',
-  });
-
-  return `Next: ${nextSchoolDay.letter} day, ${weekday}`;
-}
-
-export default function LiveNowCard({ todayStatus, nextSchoolDay }: LiveNowCardProps) {
+export default function LiveNowCard({ nextSchoolDay }: LiveNowCardProps) {
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
   const radius = Radii[actualTheme];
@@ -47,23 +36,24 @@ export default function LiveNowCard({ todayStatus, nextSchoolDay }: LiveNowCardP
   const router = useRouter();
 
   const { live: livePeriod } = useLivePeriod();
-  const weekday = appClock.now().getDay();
-  const isWeekend = weekday === 0 || weekday === 6;
-  const isNoSchool =
-    todayStatus.kind === 'no-school' || (todayStatus.kind === 'unknown' && isWeekend);
-  const live = isNoSchool ? null : livePeriod;
-  const todayLetter = todayStatus.kind === 'school' ? todayStatus.letter : '—';
-  const nextLabel = nextSchoolDayLabel(nextSchoolDay);
+  const todayIso = useTodayIso();
+  const schoolDay = useSchoolDay(todayIso);
+  const isNoSchool = schoolDay.kind === 'no-school';
+  const isUnknown = schoolDay.kind === 'unknown';
+  const live = schoolDay.kind === 'school' ? livePeriod : null;
+  const todayLetter = schoolDay.kind === 'school' ? schoolDay.letter : '—';
+  const nextLabel = nextSchoolDayLabel(todayIso, nextSchoolDay);
 
   const isCurrent = live?.kind === 'current';
-  const pillLead = isNoSchool
-    ? 'Today'
-    : live
-      ? isCurrent
-        ? 'NOW'
-        : 'NEXT'
-      : `Day ${todayLetter}`;
-  const pillTrail = isNoSchool ? 'Off' : live ? `Period ${live.index + 1}` : 'Done';
+  const pillLead =
+    isNoSchool || isUnknown ? 'Today' : live ? (isCurrent ? 'NOW' : 'NEXT') : `Day ${todayLetter}`;
+  const pillTrail = isNoSchool
+    ? 'Off'
+    : isUnknown
+      ? 'Unknown'
+      : live
+        ? `Period ${live.index + 1}`
+        : 'Done';
 
   const card = (
     <TouchableOpacity
@@ -99,6 +89,11 @@ export default function LiveNowCard({ todayStatus, nextSchoolDay }: LiveNowCardP
       ) : isNoSchool ? (
         <>
           <Text style={styles.doneText}>No school today</Text>
+          {nextLabel ? <Text style={styles.range}>{nextLabel}</Text> : null}
+        </>
+      ) : isUnknown ? (
+        <>
+          <Text style={styles.doneText}>Schedule unknown</Text>
           {nextLabel ? <Text style={styles.range}>{nextLabel}</Text> : null}
         </>
       ) : (

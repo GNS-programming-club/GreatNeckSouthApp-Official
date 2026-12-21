@@ -69,3 +69,12 @@ test('finds no text on a slide that holds only a picture', () => {
 
   assert.deepEqual(extractSlideText(xml), { title: null, paragraphs: [] });
 });
+
+test('refuses a deck whose slides unzip past the size limit', () => {
+  const pptx = zipSync({
+    'ppt/slides/slide1.xml': new Uint8Array(600),
+    'ppt/slides/slide2.xml': new Uint8Array(600),
+  });
+
+  assert.throws(() => readSlideXmlFromPptx(pptx, 1000), /unzips past 1000 bytes/);
+});

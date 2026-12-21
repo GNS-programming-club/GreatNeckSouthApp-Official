@@ -1,4 +1,9 @@
+import { createMenuCache } from '@/lib/daily-menu-cache';
+import { tidyMenuItemName } from '@/lib/menu-item-name';
+
 const API_URL = 'https://api.schoolnutritionandfitness.com/graphql';
+const REQUEST_TIMEOUT_MILLISECONDS = 15_000;
+const EMPTY_MONTH_RECHECK_MILLISECONDS = 5 * 60 * 1000;
 
 const DISTRICT_ORG_ID = '1593474504123';
 const HIGH_SCHOOL_LUNCH_NAME = 'High School Lunch';
@@ -8,10 +13,6 @@ const FILLER_WORDS = new Set(['or', 'choice of:', 'choice of', 'days of menu:', 
 function isFillerText(text: string): boolean {
   const normalized = text.toLowerCase().trim();
   return FILLER_WORDS.has(normalized) || normalized.length === 0;
-}
-
-function cleanMenuItemName(name: string): string {
-  return name.trim();
 }
 
 export interface MenuItem {
@@ -40,14 +41,36 @@ export interface ParsedMenu {
   days: DayMenu[];
 }
 
-interface MenuTypeInfo {
-  id: string;
-  name: string;
-  menu?: {
-    id: string;
-    month: number;
-    year: number;
-  };
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+async function postMenuQuery(query: string, variables: Record<string, unknown>) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MILLISECONDS);
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, variables }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Menu server answered ${response.status}`);
+    }
+
+    const result: unknown = await response.json();
+
+    if (!isRecord(result) || result.errors || !isRecord(result.data)) {
+      throw new Error('Menu server sent an unusable answer');
+    }
+
+    return result.data;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function fetchMenuIdForMonth(year: number, month: number): Promise<string | null> {
@@ -73,34 +96,25 @@ async function fetchMenuIdForMonth(year: number, month: number): Promise<string 
     year: year,
   };
 
-  try {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, variables }),
-    });
+  const data = await postMenuQuery(query, variables);
 
-    const result = await response.json();
-
-    if (result.errors) {
-      console.error('GraphQL Errors (menuTypes):', result.errors);
-      return null;
-    }
-
-    const menuTypes: MenuTypeInfo[] = result.data?.menuTypes || [];
-
-    const highSchoolLunch = menuTypes.find((mt) => mt.name === HIGH_SCHOOL_LUNCH_NAME);
-
-    if (highSchoolLunch?.menu?.id) {
-      return highSchoolLunch.menu.id;
-    }
-
-    console.warn(`No "${HIGH_SCHOOL_LUNCH_NAME}" menu found for ${month}/${year}`);
-    return null;
-  } catch (error) {
-    console.error('Failed to fetch menu types:', error);
-    return null;
+  if (!Array.isArray(data.menuTypes)) {
+    throw new Error('Menu server sent no menu types');
   }
+
+  const highSchoolLunch: unknown = data.menuTypes.find(
+    (menuType: unknown) => isRecord(menuType) && menuType.name === HIGH_SCHOOL_LUNCH_NAME
+  );
+
+  if (isRecord(highSchoolLunch) && isRecord(highSchoolLunch.menu)) {
+    const menuId = highSchoolLunch.menu.id;
+
+    if (typeof menuId === 'string' && menuId.length > 0) {
+      return menuId;
+    }
+  }
+
+  return null;
 }
 
 async function fetchMenuById(menuId: string) {
@@ -133,20 +147,9 @@ async function fetchMenuById(menuId: string) {
     id: menuId,
   };
 
-  const response = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, variables }),
-  });
+  const data = await postMenuQuery(query, variables);
 
-  const result = await response.json();
-
-  if (result.errors) {
-    console.error('GraphQL Errors:', result.errors);
-    throw new Error('GraphQL query failed');
-  }
-
-  return result.data.menu;
+  return isRecord(data.menu) ? data.menu : null;
 }
 
 async function fetchMenuForMonth(year: number, month: number) {
@@ -159,21 +162,35 @@ async function fetchMenuForMonth(year: number, month: number) {
   return await fetchMenuById(menuId);
 }
 
-export function parseMenuData(rawMenu: any): ParsedMenu {
-  const items = rawMenu.items || [];
+function toFiniteNumber(value: unknown): number | undefined {
+  const number = Number(value);
+
+  return value !== null && value !== '' && Number.isFinite(number) ? number : undefined;
+}
+
+function toOptionalText(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+export function parseMenuData(rawMenu: Record<string, unknown>): ParsedMenu {
+  const items: unknown[] = Array.isArray(rawMenu.items) ? rawMenu.items : [];
 
   const dayMap = new Map<number, MenuItem[]>();
 
-  items.forEach((item: any) => {
-    const day = item.day;
-
-    const product = item.product;
-
-    if (!product || !product.name) {
+  items.forEach((item) => {
+    if (!isRecord(item) || !isRecord(item.product)) {
       return;
     }
 
-    const name = cleanMenuItemName(product.name);
+    const day = toFiniteNumber(item.day);
+
+    const product = item.product;
+
+    if (day === undefined || typeof product.name !== 'string' || !product.name) {
+      return;
+    }
+
+    const name = tidyMenuItemName(product.name);
 
     if (isFillerText(name)) {
       return;
@@ -183,17 +200,19 @@ export function parseMenuData(rawMenu: any): ParsedMenu {
       dayMap.set(day, []);
     }
 
+    const nutrients = item.nutrients;
+
     const menuItem: MenuItem = {
-      id: product.id || `item-${day}-${dayMap.get(day)!.length}`,
+      id: toOptionalText(product.id) || `item-${day}-${dayMap.get(day)!.length}`,
       name: name,
-      meal: product.meal,
-      food_group: product.food_group,
-      nutrients: item.nutrients
+      meal: toOptionalText(product.meal),
+      food_group: toOptionalText(product.food_group),
+      nutrients: isRecord(nutrients)
         ? {
-            calories: item.nutrients.calories,
-            total_fat: item.nutrients.total_fat,
-            protein: item.nutrients.protein,
-            carbs: item.nutrients.carbs,
+            calories: toFiniteNumber(nutrients.calories),
+            total_fat: toFiniteNumber(nutrients.total_fat),
+            protein: toFiniteNumber(nutrients.protein),
+            carbs: toFiniteNumber(nutrients.carbs),
           }
         : undefined,
     };
@@ -210,55 +229,25 @@ export function parseMenuData(rawMenu: any): ParsedMenu {
     }));
 
   return {
-    menuId: rawMenu.id,
-    month: rawMenu.month + 1,
-
-    year: rawMenu.year,
+    menuId: toOptionalText(rawMenu.id) ?? '',
+    month: Number(rawMenu.month) + 1,
+    year: Number(rawMenu.year),
     days: days,
   };
 }
 
-const menuCache = new Map<string, Promise<ParsedMenu | null>>();
+const getCachedMenuForMonth = createMenuCache<ParsedMenu>({
+  load: async (year, month) => {
+    const rawMenu = await fetchMenuForMonth(year, month);
+
+    return rawMenu ? parseMenuData(rawMenu) : null;
+  },
+  now: Date.now,
+  emptyResultLifetimeMilliseconds: EMPTY_MONTH_RECHECK_MILLISECONDS,
+});
 
 export function getParsedMenuForMonth(year: number, month: number): Promise<ParsedMenu | null> {
-  const cacheKey = `${year}-${month}`;
-
-  const cached = menuCache.get(cacheKey);
-
-  if (cached) {
-    return cached;
-  }
-
-  const pending = fetchMenuForMonth(year, month)
-    .then((rawMenu) => (rawMenu ? parseMenuData(rawMenu) : null))
-    .catch((error) => {
-      menuCache.delete(cacheKey);
-
-      throw error;
-    });
-
-  menuCache.set(cacheKey, pending);
-
-  return pending;
-}
-
-export async function getParsedMenu(): Promise<ParsedMenu> {
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1;
-
-  const menu = await getParsedMenuForMonth(currentYear, currentMonth);
-
-  if (!menu) {
-    return {
-      menuId: '',
-      month: currentMonth,
-      year: currentYear,
-      days: [],
-    };
-  }
-
-  return menu;
+  return getCachedMenuForMonth(year, month);
 }
 
 export function getMenuItemsForDay(parsedMenu: ParsedMenu, day: number): string[] {

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { getMenuItemsForDay, getParsedMenuForMonth } from '@/api/daily-menu';
@@ -17,6 +17,7 @@ export function useTodayLunch() {
   const todayIso = useTodayIso();
   const [items, setItems] = useState<string[] | null>(null);
   const [hasError, setHasError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -25,6 +26,7 @@ export function useTodayLunch() {
       const [year, month, day] = todayIso.split('-').map(Number);
 
       setItems(null);
+      setHasError(false);
 
       try {
         const parsedMenu = await getParsedMenuForMonth(year, month);
@@ -52,9 +54,11 @@ export function useTodayLunch() {
     return () => {
       cancelled = true;
     };
-  }, [todayIso]);
+  }, [todayIso, retryCount]);
 
-  return { items, hasError };
+  const retry = useCallback(() => setRetryCount((count) => count + 1), []);
+
+  return { items, hasError, retry };
 }
 
 export default function TodayLunchCard() {
@@ -63,7 +67,7 @@ export default function TodayLunchCard() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
 
-  const { items, hasError } = useTodayLunch();
+  const { items, hasError, retry } = useTodayLunch();
 
   const visibleItems = items ? items.slice(0, MAX_ITEMS) : [];
 
@@ -71,7 +75,17 @@ export default function TodayLunchCard() {
     <Card style={styles.card}>
       <Section title="Today's lunch">
         {hasError ? (
-          <Text style={styles.muted}>Lunch menu unavailable</Text>
+          <View style={styles.list}>
+            <Text style={styles.muted}>Menu unavailable</Text>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={retry}
+              accessibilityRole="button"
+              hitSlop={{ top: Spacing.lg, bottom: Spacing.lg, left: Spacing.sm, right: Spacing.sm }}
+            >
+              <Text style={styles.link}>Try again</Text>
+            </TouchableOpacity>
+          </View>
         ) : items === null ? (
           <View style={styles.list} accessible accessibilityLabel="Loading lunch">
             <Shimmer style={styles.skeletonWide} />
@@ -79,7 +93,7 @@ export default function TodayLunchCard() {
             <Shimmer style={styles.skeletonNarrow} />
           </View>
         ) : visibleItems.length === 0 ? (
-          <Text style={styles.muted}>Lunch menu unavailable</Text>
+          <Text style={styles.muted}>No lunch posted</Text>
         ) : (
           <View style={styles.list}>
             {visibleItems.map((name, index) => (

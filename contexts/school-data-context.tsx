@@ -20,6 +20,7 @@ import {
 import {
   parseAnnouncementsFile,
   parseCalendarFile,
+  schoolDataRetryDelay,
   type AnnouncementsFile,
   type CalendarFile,
 } from '@/lib/school-data';
@@ -100,30 +101,78 @@ async function fetchFile(key: FileKey): Promise<unknown> {
 export function SchoolDataProvider({ children }: { children: React.ReactNode }) {
   const [files, setFiles] = useState<SchoolDataFiles>(EMPTY_FILES);
   const [fetchOutcome, setFetchOutcome] = useState<'pending' | 'complete' | 'partial'>('pending');
-  const lastRefreshAt = useRef(0);
+  const lastSuccessfulRefreshAt = useRef(0);
+  const failedAttempts = useRef(0);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refreshInFlight = useRef<Promise<void> | null>(null);
+  const isUnmounted = useRef(false);
 
-  const refresh = useCallback(async () => {
-    lastRefreshAt.current = Date.now();
+  const cancelRetry = useCallback(() => {
+    if (retryTimer.current) {
+      clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    }
+  }, []);
 
-    const fetched = await Promise.all(FILE_KEYS.map(fetchFile));
-    const allFetched = fetched.every((value) => value !== null);
+  const refresh = useCallback(
+    function refreshSchoolData(): Promise<void> {
+      if (refreshInFlight.current) {
+        return refreshInFlight.current;
+      }
 
-    setFiles((current) => {
-      const next = { ...current };
+      cancelRetry();
 
-      FILE_KEYS.forEach((key, index) => {
-        if (fetched[index] !== null) {
-          next[key] = fetched[index] as never;
+      const fetchAll = async () => {
+        const fetched = await Promise.all(FILE_KEYS.map(fetchFile));
+        const allFetched = fetched.every((value) => value !== null);
+
+        if (isUnmounted.current) {
+          return;
         }
+
+        setFiles((current) => {
+          const next = { ...current };
+
+          FILE_KEYS.forEach((key, index) => {
+            if (fetched[index] !== null) {
+              next[key] = fetched[index] as never;
+            }
+          });
+
+          return next;
+        });
+        setFetchOutcome(allFetched ? 'complete' : 'partial');
+
+        if (allFetched) {
+          lastSuccessfulRefreshAt.current = Date.now();
+          failedAttempts.current = 0;
+
+          return;
+        }
+
+        failedAttempts.current += 1;
+
+        if (AppState.currentState === 'active') {
+          retryTimer.current = setTimeout(
+            refreshSchoolData,
+            schoolDataRetryDelay(failedAttempts.current)
+          );
+        }
+      };
+
+      refreshInFlight.current = fetchAll().finally(() => {
+        refreshInFlight.current = null;
       });
 
-      return next;
-    });
-    setFetchOutcome(allFetched ? 'complete' : 'partial');
-  }, []);
+      return refreshInFlight.current;
+    },
+    [cancelRetry]
+  );
 
   useEffect(() => {
     let cancelled = false;
+
+    isUnmounted.current = false;
 
     Promise.all(FILE_KEYS.map(readCachedFile)).then((cached) => {
       if (cancelled) return;
@@ -143,19 +192,32 @@ export function SchoolDataProvider({ children }: { children: React.ReactNode }) 
     });
 
     const subscription = AppState.addEventListener('change', (state) => {
-      if (
-        state === 'active' &&
-        Date.now() - lastRefreshAt.current >= MINIMUM_REFRESH_GAP_MILLISECONDS
-      ) {
+      if (state === 'background') {
+        cancelRetry();
+
+        return;
+      }
+
+      if (state !== 'active') {
+        return;
+      }
+
+      const previousAttemptFailed = failedAttempts.current > 0;
+      const isDataStale =
+        Date.now() - lastSuccessfulRefreshAt.current >= MINIMUM_REFRESH_GAP_MILLISECONDS;
+
+      if (previousAttemptFailed || isDataStale) {
         refresh();
       }
     });
 
     return () => {
       cancelled = true;
+      isUnmounted.current = true;
+      cancelRetry();
       subscription.remove();
     };
-  }, [refresh]);
+  }, [refresh, cancelRetry]);
 
   const hasAnyData = FILE_KEYS.some((key) => files[key] !== null);
   const status: SchoolDataStatus =

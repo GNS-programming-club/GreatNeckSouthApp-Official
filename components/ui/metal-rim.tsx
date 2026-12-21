@@ -1,4 +1,5 @@
 import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
+import { useIsFocused } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AppState,
@@ -67,6 +68,7 @@ export default function MetalRim({
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [isAppActive, setIsAppActive] = useState(true);
   const isReducedMotion = useReducedMotion();
+  const isFocused = useIsFocused();
   const elapsedSeconds = useSharedValue(0);
 
   const frameCallback = useFrameCallback((frame) => {
@@ -86,8 +88,8 @@ export default function MetalRim({
   }, []);
 
   useEffect(() => {
-    frameCallback.setActive(isAppActive && !isReducedMotion);
-  }, [frameCallback, isAppActive, isReducedMotion]);
+    frameCallback.setActive(isFocused && isAppActive && !isReducedMotion);
+  }, [frameCallback, isFocused, isAppActive, isReducedMotion]);
 
   const flatStops = useMemo(() => flattenStops(colors), [colors]);
   const stopCount = Math.min(Math.max(colors.length, 2), METAL_RIM_STOP_LIMIT);

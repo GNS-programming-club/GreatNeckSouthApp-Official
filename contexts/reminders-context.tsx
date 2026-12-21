@@ -10,12 +10,12 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { useSchoolData } from '@/contexts/school-data-context';
 import type { DayLetters } from '@/lib/day-letters';
 import { planEventReminders } from '@/lib/event-reminders';
-import { planEveningReminders } from '@/lib/reminders';
+import { isNotificationPermissionBlocked, planEveningReminders } from '@/lib/reminders';
 import type { CalendarEvent } from '@/lib/school-data';
 
 type RemindersValue = {
@@ -158,6 +158,33 @@ export function RemindersProvider({ children }: { children: React.ReactNode }) {
         setIsEventRemindersEnabled(raw === 'true');
       })
       .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const refreshPermission = () => {
+      Notifications.getPermissionsAsync()
+        .then((permission) => {
+          if (isMounted) {
+            setIsPermissionDenied(isNotificationPermissionBlocked(permission));
+          }
+        })
+        .catch(() => undefined);
+    };
+
+    refreshPermission();
+
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        refreshPermission();
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.remove();
+    };
   }, []);
 
   useEffect(() => {

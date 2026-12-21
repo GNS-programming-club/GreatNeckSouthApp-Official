@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import EventRow from '@/components/calendar/event-row';
 import Card from '@/components/ui/card';
@@ -22,6 +22,8 @@ import { eventsOnDate, holidaysOnDate } from '@/lib/school-data';
 type DayAgendaProps = {
   date: Date;
   menuItems: string[] | null;
+  menuUnavailable: boolean;
+  onRetryMenu: () => void;
 };
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -40,7 +42,12 @@ const MONTHS = [
   'December',
 ];
 
-export default function DayAgenda({ date, menuItems }: DayAgendaProps) {
+export default function DayAgenda({
+  date,
+  menuItems,
+  menuUnavailable,
+  onRetryMenu,
+}: DayAgendaProps) {
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
   const radius = Radii[actualTheme];
@@ -76,7 +83,19 @@ export default function DayAgenda({ date, menuItems }: DayAgendaProps) {
 
       <View style={styles.group}>
         <Text style={styles.groupLabel}>Lunch</Text>
-        {menuItems === null ? (
+        {menuUnavailable ? (
+          <View style={styles.itemList}>
+            <Text style={styles.emptyText}>Menu unavailable</Text>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={onRetryMenu}
+              accessibilityRole="button"
+              hitSlop={{ top: Spacing.lg, bottom: Spacing.lg, left: Spacing.sm, right: Spacing.sm }}
+            >
+              <Text style={styles.retryLink}>Try again</Text>
+            </TouchableOpacity>
+          </View>
+        ) : menuItems === null ? (
           <View style={styles.skeletonGroup}>
             <View style={[styles.skeletonLine, styles.skeletonWide]} />
             <View style={[styles.skeletonLine, styles.skeletonMid]} />
@@ -196,6 +215,12 @@ const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
       color: colors.mutedText,
       fontSize: Type.body.fontSize,
       fontWeight: FontWeight.medium,
+    },
+    retryLink: {
+      marginTop: Spacing.xs,
+      color: colors.mutedText,
+      fontSize: Type.label.fontSize,
+      fontWeight: FontWeight.bold,
     },
     divider: {
       height: StyleSheet.hairlineWidth,

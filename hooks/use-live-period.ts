@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { appClock } from '@/lib/clock';
+import { appClock, easternTime } from '@/lib/clock';
 
 interface RawPeriod {
   id: string;
@@ -19,28 +19,7 @@ interface ScheduleData {
 const scheduleData = require('../assets/data/schedule.json') as ScheduleData;
 
 export function getEasternSeconds(): number {
-  try {
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/New_York',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: false,
-    });
-
-    const parts = formatter.formatToParts(appClock.now());
-    const hour = Number(parts.find((p) => p.type === 'hour')?.value);
-    const minute = Number(parts.find((p) => p.type === 'minute')?.value);
-    const second = Number(parts.find((p) => p.type === 'second')?.value);
-
-    if (Number.isFinite(hour) && Number.isFinite(minute) && Number.isFinite(second)) {
-      return hour * 3600 + minute * 60 + second;
-    }
-  } catch {}
-
-  const now = appClock.now();
-
-  return now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  return easternTime(appClock.now()).secondsOfDay;
 }
 
 export function parseClockToSeconds(time: string): number | null {
@@ -125,6 +104,23 @@ export function useNowSeconds(): number {
   }, []);
 
   return now;
+}
+
+export function useNowMinutes(): number {
+  const [nowMinutes, setNowMinutes] = useState(() => Math.floor(getEasternSeconds() / 60));
+
+  useEffect(() => {
+    const syncNow = () => setNowMinutes(Math.floor(getEasternSeconds() / 60));
+    const interval = setInterval(syncNow, 1000);
+    const unsubscribeFromClock = appClock.subscribe(syncNow);
+
+    return () => {
+      clearInterval(interval);
+      unsubscribeFromClock();
+    };
+  }, []);
+
+  return nowMinutes;
 }
 
 export function useLivePeriod(): { nowSeconds: number; live: LivePeriod | null } {

@@ -5,6 +5,7 @@ import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import Card from '@/components/ui/card';
 import Shimmer from '@/components/ui/shimmer';
 import ListMarker from '@/components/ui/list-marker';
+import { useToast } from '@/components/ui/toast';
 import { Colors, FontWeight, IconSize, Spacing, Tracking, Type } from '@/constants/theme';
 import { useSchoolData } from '@/contexts/school-data-context';
 import { useTheme } from '@/contexts/theme-context';
@@ -18,6 +19,7 @@ export default function AnnouncementsCard() {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { announcements, status } = useSchoolData();
   const [isExpanded, setIsExpanded] = useState(false);
+  const toast = useToast();
 
   const items = announcements?.items ?? [];
   const visibleItems = isExpanded ? items : items.slice(0, COLLAPSED_COUNT);
@@ -77,7 +79,11 @@ export default function AnnouncementsCard() {
           </Text>
           {deckUrl ? (
             <TouchableOpacity
-              onPress={() => Linking.openURL(deckUrl)}
+              onPress={() =>
+                Linking.openURL(deckUrl).catch(() =>
+                  toast.show("Couldn't open the deck", 'alert-circle')
+                )
+              }
               hitSlop={8}
               accessibilityRole="link"
               style={styles.deckLink}

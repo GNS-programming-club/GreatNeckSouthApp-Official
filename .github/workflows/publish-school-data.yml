@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency: publish-school-data
 
@@ -18,6 +19,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: master
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -46,19 +48,32 @@ jobs:
       - name: Publish
         id: publish
         continue-on-error: true
+        env:
+          AB_SCHEDULE_PDF_URL: ${{ vars.AB_SCHEDULE_PDF_URL }}
+          ATTENTION_FILE: ${{ runner.temp }}/school-data-attention.md
         run: node --experimental-strip-types scripts/school-data/publish.ts data-out
 
       - name: Commit changed files
         if: always()
         working-directory: data-out
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$(git status --porcelain)" ]; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git add -A
             git commit -m 'Refresh school data'
-            git push origin HEAD:data
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:data
           fi
+
+      - name: Open or close the school data issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ATTENTION_FILE: ${{ runner.temp }}/school-data-attention.md
+        run: node --experimental-strip-types scripts/school-data/sync-attention-issue.ts
 
       - name: Fail when a source failed
         if: steps.publish.outcome == 'failure'

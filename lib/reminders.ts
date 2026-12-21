@@ -14,6 +14,8 @@ export type EveningReminderInput = {
 };
 
 const REMINDER_HOUR = 20;
+const SCHEDULE_BODY = 'Check your schedule in the app';
+const KEEP_COMING_BODY = 'Open the app to keep these reminders coming';
 
 function articleFor(letter: DayLetter): string {
   return letter === 'A' ? 'an' : 'a';
@@ -51,9 +53,24 @@ export function planEveningReminders({
       schoolDate,
       fireAt,
       title: `Tomorrow is ${articleFor(letter)} ${letter} day`,
-      body: 'Check your schedule in the app',
+      body: SCHEDULE_BODY,
     });
   }
 
+  const lastReminder = reminders.at(-1);
+
+  if (lastReminder) {
+    lastReminder.body = KEEP_COMING_BODY;
+  }
+
   return reminders;
+}
+
+export type NotificationPermission = {
+  granted: boolean;
+  status: string;
+};
+
+export function isNotificationPermissionBlocked(permission: NotificationPermission): boolean {
+  return !permission.granted && permission.status === 'denied';
 }

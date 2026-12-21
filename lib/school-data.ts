@@ -17,9 +17,35 @@ const YOUNGER_STUDENT_PATTERNS = [
 ];
 const CLOSURE_PATTERN = /^SCHOOLS CLOSED/i;
 const MILLISECONDS_PER_MINUTE = 60_000;
+const EVENT_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2}))?$/;
+const TRUSTED_DECK_PATTERN =
+  /^https:\/\/docs\.google\.com\/presentation\/d\/[\w-]+(?:\/[\w-]*)*(?:[?#]\S*)?$/;
+const MAXIMUM_EVENTS = 2000;
+const MAXIMUM_ANNOUNCEMENTS = 100;
+const MAXIMUM_TITLE_LENGTH = 300;
+const MAXIMUM_NAME_LENGTH = 200;
+const MAXIMUM_ANNOUNCEMENT_TEXT_LENGTH = 2000;
+const RETRY_DELAYS_MILLISECONDS = [30_000, 120_000, 300_000];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+function isEventDate(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    EVENT_DATE_PATTERN.test(value) &&
+    !Number.isNaN(Date.parse(value)) &&
+    new Date(`${value.slice(0, 10)}T00:00:00Z`).toISOString().startsWith(value.slice(0, 10))
+  );
+}
+
+function shorten(text: string, maximumLength: number): string {
+  return text.length > maximumLength ? `${text.slice(0, maximumLength - 1)}…` : text;
+}
+
+function shortenOptional(text: string | null, maximumLength: number): string | null {
+  return text === null ? null : shorten(text, maximumLength);
 }
 
 function isCalendarEvent(value: unknown): value is CalendarEvent {
@@ -29,20 +55,26 @@ function isCalendarEvent(value: unknown): value is CalendarEvent {
     typeof value.title === 'string' &&
     SOURCES.has(value.source as string) &&
     typeof value.allDay === 'boolean' &&
-    typeof value.start === 'string' &&
-    typeof value.end === 'string' &&
+    isEventDate(value.start) &&
+    isEventDate(value.end) &&
     (value.location === null || typeof value.location === 'string')
   );
+}
+
+function toBoundedEvent(event: CalendarEvent): CalendarEvent {
+  return {
+    ...event,
+    title: shorten(event.title, MAXIMUM_TITLE_LENGTH),
+    location: shortenOptional(event.location, MAXIMUM_NAME_LENGTH),
+  };
 }
 
 function isOptionalText(value: unknown): value is string | null | undefined {
   return value === undefined || value === null || typeof value === 'string';
 }
 
-const TRUSTED_DECK_PREFIX = 'https://docs.google.com/';
-
 function toTrustedDeckUrl(value: string | null | undefined): string | null {
-  return value?.startsWith(TRUSTED_DECK_PREFIX) ? value : null;
+  return value && TRUSTED_DECK_PATTERN.test(value) ? value : null;
 }
 
 function toAnnouncement(value: unknown): Announcement | null {
@@ -56,7 +88,12 @@ function toAnnouncement(value: unknown): Announcement | null {
     return null;
   }
 
-  return { id: value.id, title: value.title ?? null, text: value.text, club: value.club ?? null };
+  return {
+    id: value.id,
+    title: shortenOptional(value.title ?? null, MAXIMUM_TITLE_LENGTH),
+    text: shorten(value.text, MAXIMUM_ANNOUNCEMENT_TEXT_LENGTH),
+    club: shortenOptional(value.club ?? null, MAXIMUM_NAME_LENGTH),
+  };
 }
 
 export function parseCalendarFile(value: unknown): CalendarFile | null {
@@ -65,7 +102,10 @@ export function parseCalendarFile(value: unknown): CalendarFile | null {
   }
 
   return value.events.every(isCalendarEvent)
-    ? { generatedAt: value.generatedAt, events: value.events }
+    ? {
+        generatedAt: value.generatedAt,
+        events: value.events.slice(0, MAXIMUM_EVENTS).map(toBoundedEvent),
+      }
     : null;
 }
 
@@ -78,11 +118,17 @@ export function parseAnnouncementsFile(value: unknown): AnnouncementsFile | null
     return null;
   }
 
-  const items = value.items.map(toAnnouncement);
+  const items = value.items.slice(0, MAXIMUM_ANNOUNCEMENTS).map(toAnnouncement);
 
   return items.every((item) => item !== null)
     ? { generatedAt: value.generatedAt, deckUrl: toTrustedDeckUrl(value.deckUrl), items }
     : null;
+}
+
+export function schoolDataRetryDelay(failedAttempts: number): number {
+  const delayIndex = Math.min(Math.max(failedAttempts, 1), RETRY_DELAYS_MILLISECONDS.length) - 1;
+
+  return RETRY_DELAYS_MILLISECONDS[delayIndex];
 }
 
 export function isForHighSchool(event: CalendarEvent): boolean {

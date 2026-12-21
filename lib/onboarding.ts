@@ -7,7 +7,13 @@ export const ONBOARDING_STORAGE_KEY = 'onboardingComplete_v1';
 
 const COMPLETED_MARKER = 'true';
 
+const storesCompletedThisSession = new WeakSet<KeyValueStore>();
+
 export async function hasCompletedOnboarding(store: KeyValueStore): Promise<boolean> {
+  if (storesCompletedThisSession.has(store)) {
+    return true;
+  }
+
   try {
     return (await store.getItem(ONBOARDING_STORAGE_KEY)) === COMPLETED_MARKER;
   } catch {
@@ -16,7 +22,8 @@ export async function hasCompletedOnboarding(store: KeyValueStore): Promise<bool
 }
 
 export async function markOnboardingComplete(store: KeyValueStore): Promise<void> {
-  await store.setItem(ONBOARDING_STORAGE_KEY, COMPLETED_MARKER).catch(() => undefined);
+  storesCompletedThisSession.add(store);
+  await store.setItem(ONBOARDING_STORAGE_KEY, COMPLETED_MARKER);
 }
 
 export type WelcomeStepInput = {

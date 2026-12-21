@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { findSchedulePdfUrl, parseDayLetters } from './day-letters.ts';
+import {
+  chooseSchedulePdfSource,
+  findSchedulePdfUrl,
+  isAllowedSchedulePdfUrl,
+  parseDayLetters,
+} from './day-letters.ts';
 
 const RED = 'rgb(94.117737%, 0%, 0%)';
 const BLUE = 'rgb(39.99939%, 39.99939%, 100%)';
@@ -100,29 +105,63 @@ test('throws when the document has no school year range', () => {
 
 test('finds the A/B schedule PDF among other PDF links', () => {
   const page = `
-    <a href="https://example.org/files/device_directions.pdf">Directions</a>
-    <a href="https://example.org/files/v123/A_BSchedule.pdf">A/B Schedule</a>`;
+    <a href="https://resources.finalsite.net/files/device_directions.pdf">Directions</a>
+    <a href="https://resources.finalsite.net/files/v123/A_BSchedule.pdf">A/B Schedule</a>`;
   assert.equal(
-    findSchedulePdfUrl(page, 'https://example.org/ab-schedule'),
-    'https://example.org/files/v123/A_BSchedule.pdf'
+    findSchedulePdfUrl(page, 'https://shs.greatneck.k12.ny.us/ab-schedule'),
+    'https://resources.finalsite.net/files/v123/A_BSchedule.pdf'
   );
 });
 
 test('resolves a relative schedule PDF link against the page address', () => {
   assert.equal(
-    findSchedulePdfUrl('<a href="/docs/AB-Schedule.pdf">x</a>', 'https://example.org/ab-schedule'),
-    'https://example.org/docs/AB-Schedule.pdf'
+    findSchedulePdfUrl(
+      '<a href="/docs/AB-Schedule.pdf">x</a>',
+      'https://shs.greatneck.k12.ny.us/ab-schedule'
+    ),
+    'https://shs.greatneck.k12.ny.us/docs/AB-Schedule.pdf'
   );
 });
 
 test('returns null when the page links no schedule PDF', () => {
   assert.equal(
     findSchedulePdfUrl(
-      '<a href="https://example.org/menu.pdf">Menu</a>',
-      'https://example.org/ab-schedule'
+      '<a href="https://resources.finalsite.net/menu.pdf">Menu</a>',
+      'https://shs.greatneck.k12.ny.us/ab-schedule'
     ),
     null
   );
+});
+
+test('skips a schedule PDF link on a host outside the school sites', () => {
+  assert.equal(
+    findSchedulePdfUrl(
+      '<a href="https://evil.example/A_BSchedule.pdf">x</a>',
+      'https://shs.greatneck.k12.ny.us/ab-schedule'
+    ),
+    null
+  );
+});
+
+test('skips a schedule PDF link served over plain http', () => {
+  assert.equal(
+    findSchedulePdfUrl(
+      '<a href="http://resources.finalsite.net/A_BSchedule.pdf">x</a>',
+      'https://shs.greatneck.k12.ny.us/ab-schedule'
+    ),
+    null
+  );
+});
+
+test('accepts https schedule addresses on the school site and its file host', () => {
+  assert.equal(isAllowedSchedulePdfUrl('https://shs.greatneck.k12.ny.us/a.pdf'), true);
+  assert.equal(isAllowedSchedulePdfUrl('https://resources.finalsite.net/images/v1/a.pdf'), true);
+});
+
+test('rejects schedule addresses on other hosts, over http, or unparseable', () => {
+  assert.equal(isAllowedSchedulePdfUrl('https://finalsite.net.evil.example/a.pdf'), false);
+  assert.equal(isAllowedSchedulePdfUrl('http://resources.finalsite.net/a.pdf'), false);
+  assert.equal(isAllowedSchedulePdfUrl('not a url'), false);
 });
 
 test('reads the letter from the smallest shape around a day when a backdrop is drawn first', () => {
@@ -132,4 +171,23 @@ test('reads the letter from the smallest shape around a day when a backdrop is d
     drawing(backdrop, cell(88, 128, RED))
   );
   assert.deepEqual(letters, { '2030-09-03': 'A' });
+});
+
+test('downloads the configured schedule PDF address directly', () => {
+  assert.deepEqual(chooseSchedulePdfSource(' https://resources.finalsite.net/a/AB.pdf '), {
+    kind: 'direct',
+    url: 'https://resources.finalsite.net/a/AB.pdf',
+  });
+});
+
+test('falls back to reading the schedule page when no address is configured', () => {
+  assert.deepEqual(chooseSchedulePdfSource(undefined), { kind: 'page' });
+  assert.deepEqual(chooseSchedulePdfSource('  '), { kind: 'page' });
+});
+
+test('refuses a configured schedule PDF address outside the school sites', () => {
+  assert.deepEqual(chooseSchedulePdfSource('http://resources.finalsite.net/a/AB.pdf'), {
+    kind: 'refused',
+    reason: 'AB_SCHEDULE_PDF_URL is not an https address on an allowed school host',
+  });
 });

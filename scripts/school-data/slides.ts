@@ -3,6 +3,7 @@ import { strFromU8, unzipSync } from 'fflate';
 export type SlideText = { title: string | null; paragraphs: string[] };
 
 const SLIDE_FILE_PATTERN = /^ppt\/slides\/slide(\d+)\.xml$/;
+const MAXIMUM_UNZIPPED_SLIDE_BYTES = 50 * 1024 * 1024;
 const SHAPE_PATTERN = /<p:sp\b[\s\S]*?<\/p:sp>/g;
 const TITLE_PLACEHOLDER_PATTERN = /<p:ph\b[^>]*\btype="(?:title|ctrTitle)"/;
 const PARAGRAPH_PATTERN = /<a:p\b[^>]*\/>|<a:p\b[^>]*>[\s\S]*?<\/a:p>/g;
@@ -20,8 +21,26 @@ function slideNumber(fileName: string): number {
   return Number(SLIDE_FILE_PATTERN.exec(fileName)?.[1]);
 }
 
-export function readSlideXmlFromPptx(pptx: Uint8Array): string[] {
-  const files = unzipSync(pptx, { filter: (file) => SLIDE_FILE_PATTERN.test(file.name) });
+export function readSlideXmlFromPptx(
+  pptx: Uint8Array,
+  maximumUnzippedBytes = MAXIMUM_UNZIPPED_SLIDE_BYTES
+): string[] {
+  let unzippedBytes = 0;
+  const files = unzipSync(pptx, {
+    filter: (file) => {
+      if (!SLIDE_FILE_PATTERN.test(file.name)) {
+        return false;
+      }
+
+      unzippedBytes += file.originalSize;
+
+      if (unzippedBytes > maximumUnzippedBytes) {
+        throw new Error(`deck unzips past ${maximumUnzippedBytes} bytes`);
+      }
+
+      return true;
+    },
+  });
 
   return Object.keys(files)
     .sort((first, second) => slideNumber(first) - slideNumber(second))

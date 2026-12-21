@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { getMenuItemsForDay } from '@/api/daily-menu';
+import { getMenuItemsForDay, getParsedMenuForMonth } from '@/api/daily-menu';
 import DayAgenda from '@/components/calendar/day-agenda';
 import MonthCalendar from '@/components/calendar/month-calendar';
 import { useMonthMenu } from '@/components/calendar/use-month-menu';
@@ -18,8 +18,8 @@ import {
   Tracking,
   Type,
 } from '@/constants/theme';
-import { useDayStatus } from '@/contexts/school-data-context';
 import { useTheme } from '@/contexts/theme-context';
+import { useSchoolDay } from '@/hooks/use-school-day';
 import { useTodayIso } from '@/hooks/use-today-iso';
 
 const MONTHS_SHORT = [
@@ -55,11 +55,6 @@ export default function CalendarScreen() {
   const today = useMemo(() => parseLocalDate(todayISO), [todayISO]);
 
   const [selectedDate, setSelectedDate] = useState<string>(paramDate ?? todayISO);
-  const [viewMonth, setViewMonth] = useState<{ year: number; month: number }>(() => {
-    const initial = parseLocalDate(paramDate ?? todayISO);
-
-    return { year: initial.getFullYear(), month: initial.getMonth() + 1 };
-  });
 
   const [previousParamDate, setPreviousParamDate] = useState(paramDate);
 
@@ -68,15 +63,17 @@ export default function CalendarScreen() {
 
     if (paramDate) {
       setSelectedDate(paramDate);
-
-      const next = parseLocalDate(paramDate);
-      setViewMonth({ year: next.getFullYear(), month: next.getMonth() + 1 });
     }
   }
 
-  const { menu, loading } = useMonthMenu(viewMonth.year, viewMonth.month);
-
   const selectedDateObj = useMemo(() => parseLocalDate(selectedDate), [selectedDate]);
+
+  const {
+    menu,
+    loading,
+    error: menuError,
+    reload: reloadMenu,
+  } = useMonthMenu(selectedDateObj.getFullYear(), selectedDateObj.getMonth() + 1);
 
   const menuItems = useMemo<string[] | null>(() => {
     if (loading) {
@@ -98,10 +95,10 @@ export default function CalendarScreen() {
   }, []);
 
   const handleMonthChange = useCallback((year: number, month: number) => {
-    setViewMonth({ year, month });
+    getParsedMenuForMonth(year, month).catch(() => undefined);
   }, []);
 
-  const todayStatus = useDayStatus(todayISO);
+  const todayStatus = useSchoolDay(todayISO);
   const heroLetter =
     todayStatus.kind === 'school'
       ? todayStatus.letter
@@ -134,7 +131,12 @@ export default function CalendarScreen() {
           onMonthChange={handleMonthChange}
         />
 
-        <DayAgenda date={selectedDateObj} menuItems={menuItems} />
+        <DayAgenda
+          date={selectedDateObj}
+          menuItems={menuItems}
+          menuUnavailable={menuError}
+          onRetryMenu={reloadMenu}
+        />
       </Stagger>
     </Screen>
   );

@@ -30,6 +30,7 @@ const WORD_PATTERN =
 const PATH_PATTERN = /<path\b[^>]*>/g;
 const DATE_PATTERN = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 const SCHEDULE_FILE_PATTERN = /A[_-]?B[_-]?Schedule[^/]*\.pdf$/i;
+const ALLOWED_SCHEDULE_HOSTS = new Set(['shs.greatneck.k12.ny.us', 'resources.finalsite.net']);
 
 function parseWords(wordBoxes: string): Word[] {
   return [...wordBoxes.matchAll(WORD_PATTERN)].map((match) => ({
@@ -194,14 +195,42 @@ export function parseDayLetters(wordBoxes: string, drawing: string): DayLetters 
   return Object.fromEntries(found);
 }
 
+export function isAllowedSchedulePdfUrl(address: string): boolean {
+  const url = URL.parse(address);
+
+  return url !== null && url.protocol === 'https:' && ALLOWED_SCHEDULE_HOSTS.has(url.hostname);
+}
+
 export function findSchedulePdfUrl(pageHtml: string, pageUrl: string): string | null {
   for (const match of pageHtml.matchAll(/href="([^"]+)"/g)) {
-    const url = new URL(match[1].replace(/&amp;/g, '&'), pageUrl);
+    const url = URL.parse(match[1].replace(/&amp;/g, '&'), pageUrl);
 
-    if (SCHEDULE_FILE_PATTERN.test(url.pathname)) {
-      return url.toString();
+    if (url && SCHEDULE_FILE_PATTERN.test(url.pathname) && isAllowedSchedulePdfUrl(url.href)) {
+      return url.href;
     }
   }
 
   return null;
+}
+
+export type SchedulePdfSource =
+  | { kind: 'direct'; url: string }
+  | { kind: 'page' }
+  | { kind: 'refused'; reason: string };
+
+export function chooseSchedulePdfSource(configuredUrl: string | undefined): SchedulePdfSource {
+  const trimmed = configuredUrl?.trim() ?? '';
+
+  if (trimmed === '') {
+    return { kind: 'page' };
+  }
+
+  if (!isAllowedSchedulePdfUrl(trimmed)) {
+    return {
+      kind: 'refused',
+      reason: 'AB_SCHEDULE_PDF_URL is not an https address on an allowed school host',
+    };
+  }
+
+  return { kind: 'direct', url: trimmed };
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { planEveningReminders } from './reminders.ts';
+import { isNotificationPermissionBlocked, planEveningReminders } from './reminders.ts';
 
 const letters = {
   '2030-09-03': 'A',
@@ -56,14 +56,46 @@ test('leaves out lettered days beyond the planning window', () => {
   );
 });
 
-test('points each reminder to the schedule in the app', () => {
-  const [reminder] = planEveningReminders({
+test('points each reminder before the last to the schedule in the app', () => {
+  const [firstReminder] = planEveningReminders({
     now: new Date(2030, 8, 2, 9, 0),
     letters,
-    days: 1,
+    days: 7,
   });
 
-  assert.equal(reminder.body, 'Check your schedule in the app');
+  assert.equal(firstReminder.body, 'Check your schedule in the app');
+});
+
+test('asks the student to open the app on the last planned evening', () => {
+  const reminders = planEveningReminders({
+    now: new Date(2030, 8, 2, 9, 0),
+    letters,
+    days: 7,
+  });
+
+  assert.equal(reminders[2].schoolDate, '2030-09-06');
+  assert.equal(reminders[2].body, 'Open the app to keep these reminders coming');
+});
+
+test('asks the student to open the app on the last evening before the letters run out', () => {
+  const reminders = planEveningReminders({
+    now: new Date(2030, 8, 2, 9, 0),
+    letters: { '2030-09-03': 'A', '2030-09-04': 'B' },
+    days: 14,
+  });
+
+  assert.equal(reminders[1].schoolDate, '2030-09-04');
+  assert.equal(reminders[1].body, 'Open the app to keep these reminders coming');
+});
+
+test('keeps the day letter in the title of the last planned reminder', () => {
+  const reminders = planEveningReminders({
+    now: new Date(2030, 8, 2, 9, 0),
+    letters: { '2030-09-03': 'A', '2030-09-04': 'B' },
+    days: 14,
+  });
+
+  assert.equal(reminders[1].title, 'Tomorrow is a B day');
 });
 
 test('plans nothing before the day letters have loaded', () => {
@@ -74,4 +106,16 @@ test('plans nothing before the day letters have loaded', () => {
   });
 
   assert.deepEqual(reminders, []);
+});
+
+test('treats notifications turned off in phone settings as blocked', () => {
+  assert.equal(isNotificationPermissionBlocked({ granted: false, status: 'denied' }), true);
+});
+
+test('treats notifications allowed in phone settings as not blocked', () => {
+  assert.equal(isNotificationPermissionBlocked({ granted: true, status: 'granted' }), false);
+});
+
+test('treats notifications the student has not been asked about yet as not blocked', () => {
+  assert.equal(isNotificationPermissionBlocked({ granted: false, status: 'undetermined' }), false);
 });

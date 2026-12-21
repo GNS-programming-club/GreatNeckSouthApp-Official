@@ -123,7 +123,7 @@ function inclusiveEndDate(startDate: string, end: IcsDateValue | null): string {
 
 function toCalendarEvent(event: IcsEvent, source: CalendarSource): CalendarEvent | null {
   const common = {
-    id: event.uid,
+    id: event.recurrenceId ? `${event.uid}#${event.recurrenceId}` : event.uid,
     title: event.summary.replace(/^SH\s+/, '').trim(),
     source,
     location: event.location.trim() || null,
@@ -147,21 +147,29 @@ function toCalendarEvent(event: IcsEvent, source: CalendarSource): CalendarEvent
   return { ...common, allDay: false, start, end: endInstant ? toSchoolTime(endInstant) : start };
 }
 
+export function schoolDateOf(instant: Date): string {
+  return wallClockAt(instant, SCHOOL_TIME_ZONE).slice(0, 10);
+}
+
+export function dropLongPastEvents(events: CalendarEvent[], now: Date): CalendarEvent[] {
+  const cutoffDate = schoolDateOf(
+    new Date(now.getTime() - PAST_EVENT_CUTOFF_DAYS * MILLISECONDS_PER_DAY)
+  );
+
+  return events.filter((event) => event.end.slice(0, 10) >= cutoffDate);
+}
+
 export function toCalendarEvents(
   events: IcsEvent[],
   source: CalendarSource,
   now: Date
 ): CalendarEvent[] {
-  const cutoffDate = wallClockAt(
-    new Date(now.getTime() - PAST_EVENT_CUTOFF_DAYS * MILLISECONDS_PER_DAY),
-    SCHOOL_TIME_ZONE
-  ).slice(0, 10);
-
-  return events
-    .map((event) => toCalendarEvent(event, source))
-    .filter(
-      (event): event is CalendarEvent => event !== null && event.end.slice(0, 10) >= cutoffDate
-    );
+  return dropLongPastEvents(
+    events
+      .map((event) => toCalendarEvent(event, source))
+      .filter((event): event is CalendarEvent => event !== null),
+    now
+  );
 }
 
 export function sortCalendarEvents(events: CalendarEvent[]): CalendarEvent[] {

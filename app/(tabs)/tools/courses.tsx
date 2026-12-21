@@ -22,83 +22,18 @@ import {
 } from '@/constants/theme';
 import { useTheme } from '@/contexts/theme-context';
 import coursesData from '@/assets/data/courses.json';
-
-interface Course {
-  id: string;
-  dept: string;
-  code: string;
-  title: string;
-  description: string;
-  credits: number;
-  prerequisite: string;
-  grade_levels: string[];
-  ap_flag: boolean;
-  level?: string;
-  repeatable: boolean;
-  additional_notes: string;
-  source_page: number;
-}
-
-interface FilterOptions {
-  departments: string[];
-  credits: number[];
-  gradeLevels: string[];
-  levels: string[];
-  apOnly: boolean;
-  repeatableOnly: boolean;
-  sortBy: 'code' | 'title' | 'dept' | 'credits';
-  sortOrder: 'asc' | 'desc';
-}
-
-const DEFAULT_FILTERS: FilterOptions = {
-  departments: [],
-  credits: [],
-  gradeLevels: [],
-  levels: [],
-  apOnly: false,
-  repeatableOnly: false,
-  sortBy: 'code',
-  sortOrder: 'asc',
-};
+import {
+  applyCourseFilters,
+  type Course,
+  DEFAULT_COURSE_FILTERS,
+  type FilterOptions,
+  gradeLabel,
+} from '@/lib/course-filters';
 
 const allCourses: Course[] = (coursesData as unknown as Course[]).map((c) => ({
   ...c,
   source_page: typeof c.source_page === 'number' ? c.source_page : -1,
 }));
-
-function applyFilters(data: Course[], f: FilterOptions): Course[] {
-  const filtered = data.filter((c) => {
-    const deptMatch = f.departments.length === 0 || f.departments.includes(c.dept);
-    const creditMatch = f.credits.length === 0 || f.credits.includes(c.credits);
-    const gradeMatch =
-      f.gradeLevels.length === 0 || c.grade_levels.some((g) => f.gradeLevels.includes(g));
-    const levelMatch = f.levels.length === 0 || (!!c.level && f.levels.includes(c.level));
-    const apMatch = !f.apOnly || c.ap_flag;
-    const repeatableMatch = !f.repeatableOnly || c.repeatable;
-    return deptMatch && creditMatch && gradeMatch && levelMatch && apMatch && repeatableMatch;
-  });
-
-  filtered.sort((a, b) => {
-    let cmp = 0;
-    switch (f.sortBy) {
-      case 'code':
-        cmp = a.code.toLowerCase().localeCompare(b.code.toLowerCase());
-        break;
-      case 'title':
-        cmp = a.title.toLowerCase().localeCompare(b.title.toLowerCase());
-        break;
-      case 'dept':
-        cmp = a.dept.toLowerCase().localeCompare(b.dept.toLowerCase());
-        break;
-      case 'credits':
-        cmp = a.credits - b.credits;
-        break;
-    }
-    return f.sortOrder === 'asc' ? cmp : -cmp;
-  });
-
-  return filtered;
-}
 
 function countActiveFilters(f: FilterOptions): number {
   let n = 0;
@@ -183,7 +118,7 @@ function CourseRow({
       <Text style={styles.title}>{course.title}</Text>
       <View style={styles.pillRow}>
         <Pill label={`${course.credits} cr`} />
-        {course.grade_levels.length > 0 && <Pill label={`Gr ${course.grade_levels[0]}`} />}
+        <Pill label={gradeLabel(course.grade_levels)} />
         {course.ap_flag && <Pill label="AP" tone="success" />}
       </View>
     </Card>
@@ -488,7 +423,7 @@ function FilterControls({
 
       <View style={{ flexDirection: 'row', gap: Spacing.md, paddingTop: Spacing.sm }}>
         <TouchableOpacity
-          onPress={() => onChange(DEFAULT_FILTERS)}
+          onPress={() => onChange(DEFAULT_COURSE_FILTERS)}
           style={{
             flex: 1,
             paddingVertical: Spacing.md,
@@ -537,14 +472,14 @@ export default function Courses() {
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
 
-  const [filters, setFilters] = useState<FilterOptions>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<FilterOptions>(DEFAULT_COURSE_FILTERS);
   const [selected, setSelected] = useState<Course | null>(null);
   const collapse = useHeaderCollapse();
 
   const detailRef = useRef<DetailSheetHandle>(null);
   const filterRef = useRef<DetailSheetHandle>(null);
 
-  const visible = useMemo(() => applyFilters(allCourses, filters), [filters]);
+  const visible = useMemo(() => applyCourseFilters(allCourses, filters), [filters]);
   const activeCount = useMemo(() => countActiveFilters(filters), [filters]);
 
   return (

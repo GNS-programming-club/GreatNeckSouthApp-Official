@@ -20,6 +20,8 @@ import {
 import { useTabBarClearance } from '@/contexts/tab-bar-context';
 import { useTheme } from '@/contexts/theme-context';
 import { parseClockToSeconds, useNowSeconds } from '@/hooks/use-live-period';
+import { useSchoolDay } from '@/hooks/use-school-day';
+import { useTodayIso } from '@/hooks/use-today-iso';
 
 const scheduleData = require('../../../assets/data/schedule.json');
 
@@ -49,6 +51,8 @@ const SchedulePage = () => {
   const radius = Radii[actualTheme];
   const styles = useMemo(() => createStyles(colors, radius), [colors, radius]);
   const nowSecondsET = useNowSeconds();
+  const todayIso = useTodayIso();
+  const isSchoolToday = useSchoolDay(todayIso).kind === 'school';
   const collapse = useHeaderCollapse();
   const bottomClearance = { paddingBottom: useTabBarClearance() };
 
@@ -89,7 +93,10 @@ const SchedulePage = () => {
             const startSeconds = parseClockToSeconds(period.start);
             const endSeconds = parseClockToSeconds(period.end);
             const isValidRange =
-              startSeconds !== null && endSeconds !== null && endSeconds > startSeconds;
+              isSchoolToday &&
+              startSeconds !== null &&
+              endSeconds !== null &&
+              endSeconds > startSeconds;
             const isActive =
               isValidRange && nowSecondsET >= startSeconds! && nowSecondsET < endSeconds!;
             const isCompleted = isValidRange && nowSecondsET >= endSeconds!;

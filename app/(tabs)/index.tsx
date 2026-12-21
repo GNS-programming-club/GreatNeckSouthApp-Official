@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import AnnouncementsCard from '@/components/home/announcements-card';
 import EventsCard from '@/components/home/events-card';
@@ -13,20 +13,16 @@ import Screen from '@/components/ui/screen';
 import Stagger from '@/components/ui/stagger';
 import { useOnboardingStatus } from '@/components/welcome/use-onboarding-status';
 import { Colors, FontWeight, Spacing, Type } from '@/constants/theme';
-import { useDayStatus, useSchoolData } from '@/contexts/school-data-context';
+import { useSchoolData } from '@/contexts/school-data-context';
 import { useTheme } from '@/contexts/theme-context';
 import { useClockVersion } from '@/hooks/use-clock-version';
+import { useNextOpenSchoolDay, useSchoolDay } from '@/hooks/use-school-day';
 import { useTodayIso } from '@/hooks/use-today-iso';
 import { appClock } from '@/lib/clock';
-import { fromIsoDate, nextSchoolDay, toIsoDate } from '@/lib/day-letters';
+import { fromIsoDate, toIsoDate } from '@/lib/day-letters';
+import { greetingFor } from '@/lib/greeting';
 
-function greetingForHour(hour: number) {
-  if (hour < 12) return 'Good morning!';
-
-  if (hour < 18) return 'Good afternoon!';
-
-  return 'Good evening!';
-}
+const MINIMUM_REFRESH_SPINNER_MS = 800;
 
 export default function HomeScreen() {
   const { actualTheme } = useTheme();
@@ -39,15 +35,12 @@ export default function HomeScreen() {
   useClockVersion();
   const now = appClock.now();
   const today = todayIso === toIsoDate(now) ? now : fromIsoDate(todayIso);
-  const todayStatus = useDayStatus(todayIso);
-  const { dayLetters } = useSchoolData();
-  const upcomingSchoolDay = useMemo(
-    () => nextSchoolDay(todayIso, dayLetters),
-    [todayIso, dayLetters]
-  );
+  const todayStatus = useSchoolDay(todayIso);
+  const { refresh } = useSchoolData();
+  const upcomingSchoolDay = useNextOpenSchoolDay(todayIso);
   const todayLetter = todayStatus.kind === 'school' ? todayStatus.letter : null;
   const dayGlyph = todayLetter ?? (todayStatus.kind === 'no-school' ? 'Off' : '—');
-  const greeting = useMemo(() => greetingForHour(today.getHours()), [today]);
+  const greeting = greetingFor(now);
   const dateLabel = useMemo(() => {
     const weekday = today.toLocaleDateString(undefined, { weekday: 'long' });
     const monthDay = today.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
@@ -55,8 +48,23 @@ export default function HomeScreen() {
     return `${weekday}, ${monthDay}`;
   }, [today]);
 
-  const { items: lunchItems, hasError: lunchError } = useTodayLunch();
+  const { items: lunchItems, hasError: lunchError, retry: retryLunch } = useTodayLunch();
   const lunchLines = useMemo(() => (lunchItems ? lunchItems.slice(0, 3) : []), [lunchItems]);
+
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const handlePullToRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    retryLunch();
+
+    try {
+      await Promise.all([
+        refresh(),
+        new Promise((resolve) => setTimeout(resolve, MINIMUM_REFRESH_SPINNER_MS)),
+      ]);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [refresh, retryLunch]);
 
   if (onboardingStatus === 'loading') {
     return null;
@@ -67,7 +75,16 @@ export default function HomeScreen() {
   }
 
   return (
-    <Screen>
+    <Screen
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={handlePullToRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
+      }
+    >
       <Stagger>
         <View style={styles.header}>
           <Text style={styles.greeting}>{greeting}</Text>
@@ -76,17 +93,20 @@ export default function HomeScreen() {
 
         <WeekStrip />
 
-        <LiveNowCard todayStatus={todayStatus} nextSchoolDay={upcomingSchoolDay} />
+        <LiveNowCard nextSchoolDay={upcomingSchoolDay} />
 
         <View style={styles.row}>
           <StatTile
             label="Today's lunch"
             icon="coffee"
-            onPress={() => router.push('/calendar')}
+            onPress={lunchError ? retryLunch : () => router.push('/calendar')}
             style={styles.rowItem}
           >
             {lunchError ? (
-              <Text style={styles.tileMuted}>Menu unavailable</Text>
+              <View style={styles.lunchList}>
+                <Text style={styles.tileMuted}>Menu unavailable</Text>
+                <Text style={styles.daySub}>Tap to retry</Text>
+              </View>
             ) : lunchItems === null ? (
               <Text style={styles.tileMuted}>Loading…</Text>
             ) : lunchLines.length === 0 ? (

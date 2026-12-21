@@ -13,7 +13,7 @@ import SearchBar from '@/components/tools/search-bar';
 import { Colors, FontWeight, Spacing, Tracking, Type } from '@/constants/theme';
 import { useTabBarClearance } from '@/contexts/tab-bar-context';
 import { useTheme } from '@/contexts/theme-context';
-import { appClock } from '@/lib/clock';
+import { useNowMinutes } from '@/hooks/use-live-period';
 import { buildSearchIndex, filterSearchIndex } from '@/lib/search-index';
 
 import busData from '@/assets/data/bus.json';
@@ -116,9 +116,9 @@ export default function Bus() {
     [deferredQuery]
   );
 
+  const nowMinutes = useNowMinutes();
+
   const sections = useMemo<RouteSection[]>(() => {
-    const now = appClock.now();
-    const nowMinutes = now.getHours() * 60 + now.getMinutes();
     const byTime = new Map<string, BusRoute[]>();
 
     filtered.forEach((route) => {
@@ -143,7 +143,7 @@ export default function Bus() {
         };
       })
       .sort((a, b) => a.sortKey - b.sortKey);
-  }, [filtered]);
+  }, [filtered, nowMinutes]);
 
   const filteredCount = filtered.length;
 

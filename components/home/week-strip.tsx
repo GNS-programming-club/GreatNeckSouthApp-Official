@@ -18,6 +18,9 @@ import { useSchoolData } from '@/contexts/school-data-context';
 import { useTheme } from '@/contexts/theme-context';
 import { useTodayIso } from '@/hooks/use-today-iso';
 import { dayStatusFor, fromIsoDate, toIsoDate, weekDates } from '@/lib/day-letters';
+import { resolveSchoolDay } from '@/lib/school-day';
+
+type SchoolData = ReturnType<typeof useSchoolData>;
 
 const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 function isSameDay(a: Date, b: Date) {
@@ -28,14 +31,23 @@ function isSameDay(a: Date, b: Date) {
   );
 }
 
-function stripLabel(day: Date, dayLetters: ReturnType<typeof useSchoolData>['dayLetters']) {
+function stripLabel(
+  day: Date,
+  dayLetters: SchoolData['dayLetters'],
+  calendar: SchoolData['calendar']
+) {
   const weekday = day.getDay();
 
   if (weekday === 0 || weekday === 6) {
     return ' ';
   }
 
-  const status = dayStatusFor(toIsoDate(day), dayLetters);
+  const isoDate = toIsoDate(day);
+  const status = resolveSchoolDay(
+    isoDate,
+    dayStatusFor(isoDate, dayLetters),
+    calendar?.events ?? []
+  );
 
   if (status.kind === 'school') {
     return status.letter;
@@ -51,7 +63,7 @@ export function WeekStrip() {
   const styles = useMemo(() => createStyles(colors, radius), [colors, radius]);
   const router = useRouter();
   const [weekOffset, setWeekOffset] = useState(0);
-  const { dayLetters } = useSchoolData();
+  const { dayLetters, calendar } = useSchoolData();
 
   const todayIso = useTodayIso();
   const today = useMemo(() => fromIsoDate(todayIso), [todayIso]);
@@ -91,7 +103,7 @@ export function WeekStrip() {
       <View style={styles.week}>
         {weekDays.map((day, index) => {
           const todayMarked = isSameDay(day, today);
-          const letter = stripLabel(day, dayLetters);
+          const letter = stripLabel(day, dayLetters, calendar);
 
           return (
             <TouchableOpacity

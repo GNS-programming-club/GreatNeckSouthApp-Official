@@ -11,9 +11,10 @@ type ScreenProps = {
   children: React.ReactNode;
   scroll?: boolean;
   header?: React.ReactNode;
+  refreshControl?: React.JSX.Element;
 };
 
-export default function Screen({ children, scroll = true, header }: ScreenProps) {
+export default function Screen({ children, scroll = true, header, refreshControl }: ScreenProps) {
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
   const styles = useMemo(() => createStyles(colors.background), [colors]);
@@ -27,6 +28,7 @@ export default function Screen({ children, scroll = true, header }: ScreenProps)
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={[styles.content, bottomClearance]}
+          refreshControl={refreshControl}
         >
           {children}
         </ScrollView>

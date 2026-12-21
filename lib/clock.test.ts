@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createClock } from './clock.ts';
+import { createClock, easternTime } from './clock.ts';
+
+process.env.TZ = 'Asia/Tokyo';
 
 function manualTime(startMilliseconds: number) {
   let currentMilliseconds = startMilliseconds;
@@ -81,4 +83,24 @@ test('listeners hear every override, speed change and clear until they unsubscri
   clock.override(new Date(2));
 
   assert.equal(notifications, 3);
+});
+
+test('eastern date stays on the New York day after UTC has rolled over to the next day', () => {
+  assert.equal(easternTime(new Date('2026-12-22T02:30:00Z')).isoDate, '2026-12-21');
+});
+
+test('eastern weekday comes from the New York date, not the UTC date', () => {
+  assert.equal(easternTime(new Date('2026-12-22T02:30:00Z')).weekday, 1);
+});
+
+test('eastern time of day counts seconds since New York midnight in winter', () => {
+  assert.equal(easternTime(new Date('2026-12-21T14:27:30Z')).secondsOfDay, 34_050);
+});
+
+test('eastern time of day follows daylight saving time in summer', () => {
+  assert.equal(easternTime(new Date('2027-06-01T13:27:00Z')).secondsOfDay, 34_020);
+});
+
+test('eastern time of day reads the midnight hour as zero', () => {
+  assert.equal(easternTime(new Date('2026-12-21T05:00:30Z')).secondsOfDay, 30);
 });

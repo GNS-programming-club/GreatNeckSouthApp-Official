@@ -1,6 +1,6 @@
 {
   "totalSchoolDay": "7:59 AM – 2:33 PM",
-  "totalDuration": "6h 34m",
+  "totalDuration": "6h",
   "periods": [
     { "id": "1", "period": "Period 1", "start": "7:59 AM", "end": "8:39 AM", "duration": "40 min" },
     { "id": "2", "period": "Period 2", "start": "8:43 AM", "end": "9:23 AM", "duration": "40 min" },
