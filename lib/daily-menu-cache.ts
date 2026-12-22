@@ -51,3 +51,85 @@ export function createMenuCache<Menu>(
     return entry.pending;
   };
 }
+
+type SavedMenuCopy<Menu> = {
+  read: () => Promise<Menu | null>;
+  write: (menu: Menu) => Promise<void>;
+};
+
+type SavedMonthMenu = {
+  year: number;
+  month: number;
+  days: { day: number; items: { name: string }[] }[];
+};
+
+const SAVED_MENU_KEY_PREFIX = 'dailyMenu:';
+
+export function savedMenuKey(year: number, month: number): string {
+  return `${SAVED_MENU_KEY_PREFIX}${year}-${month}`;
+}
+
+export async function loadMenuOrSavedCopy<Menu>(
+  loadFresh: () => Promise<Menu | null>,
+  savedCopy: SavedMenuCopy<Menu>
+): Promise<Menu | null> {
+  let freshMenu: Menu | null;
+
+  try {
+    freshMenu = await loadFresh();
+  } catch (downloadError) {
+    const savedMenu = await savedCopy.read().catch(() => null);
+
+    if (savedMenu === null) {
+      throw downloadError;
+    }
+
+    return savedMenu;
+  }
+
+  if (freshMenu !== null) {
+    await savedCopy.write(freshMenu).catch(() => undefined);
+  }
+
+  return freshMenu;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isSavedDay(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.day === 'number' &&
+    Array.isArray(value.items) &&
+    value.items.every((item) => isRecord(item) && typeof item.name === 'string')
+  );
+}
+
+export function parseSavedMenu<Menu extends SavedMonthMenu = SavedMonthMenu>(
+  raw: string | null,
+  year: number,
+  month: number
+): Menu | null {
+  if (raw === null) {
+    return null;
+  }
+
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+
+  const isWantedMonth =
+    isRecord(parsed) &&
+    parsed.year === year &&
+    parsed.month === month &&
+    Array.isArray(parsed.days) &&
+    parsed.days.every(isSavedDay);
+
+  return isWantedMonth ? (parsed as Menu) : null;
+}

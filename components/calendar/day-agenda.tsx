@@ -1,10 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import EventRow from '@/components/calendar/event-row';
+import EventRow, { EventRowPlaceholder } from '@/components/calendar/event-row';
 import Card from '@/components/ui/card';
-import EmptyState from '@/components/ui/empty-state';
 import ListMarker from '@/components/ui/list-marker';
+import SkeletonText, { SkeletonShape, useSkeletonRows } from '@/components/ui/skeleton-text';
 import {
   Colors,
   FontWeight,
@@ -16,8 +16,19 @@ import {
 } from '@/constants/theme';
 import { useSchoolData } from '@/contexts/school-data-context';
 import { useTheme } from '@/contexts/theme-context';
-import { dayStatusFor, toIsoDate } from '@/lib/day-letters';
+import { useSchoolDay } from '@/hooks/use-school-day';
+import { toIsoDate } from '@/lib/day-letters';
+import { loadStateFor } from '@/lib/load-state';
 import { eventsOnDate, holidaysOnDate } from '@/lib/school-data';
+import {
+  AGENDA_EVENTS_ROWS,
+  AGENDA_HOLIDAYS_ROWS,
+  AGENDA_LUNCH_ROWS,
+  EVENT_SAMPLES,
+  HOLIDAY_SAMPLES,
+  LUNCH_SAMPLES,
+  sampleRows,
+} from '@/lib/skeleton-rows';
 
 type DayAgendaProps = {
   date: Date;
@@ -25,6 +36,8 @@ type DayAgendaProps = {
   menuUnavailable: boolean;
   onRetryMenu: () => void;
 };
+
+const PREDICTED_DAY_BADGE = 'Day A';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = [
@@ -53,28 +66,53 @@ export default function DayAgenda({
   const radius = Radii[actualTheme];
   const styles = useMemo(() => createStyles(colors, radius), [colors, radius]);
 
-  const { calendar, dayLetters, status } = useSchoolData();
+  const { calendar, dayLetters, status, refresh } = useSchoolData();
+  const [isRetrying, setIsRetrying] = useState(false);
+  const calendarLoadState = isRetrying ? 'loading' : loadStateFor(calendar !== null, status);
+  const lettersLoadState = isRetrying ? 'loading' : loadStateFor(dayLetters !== null, status);
 
   const isoDate = toIsoDate(date);
   const headline = `${WEEKDAYS[date.getDay()]}, ${MONTHS[date.getMonth()]} ${date.getDate()}`;
-  const dayStatus = dayStatusFor(isoDate, dayLetters);
+  const dayStatus = useSchoolDay(isoDate);
   const badge =
     dayStatus.kind === 'school'
       ? `Day ${dayStatus.letter}`
       : dayStatus.kind === 'no-school'
         ? 'No school'
         : null;
+  const isBadgeLoading = dayStatus.kind === 'unknown' && lettersLoadState === 'loading';
 
   const events = useMemo(() => calendar?.events ?? [], [calendar]);
   const dayEvents = useMemo(() => eventsOnDate(events, isoDate), [events, isoDate]);
   const dayHolidays = useMemo(() => holidaysOnDate(events, isoDate), [events, isoDate]);
-  const unavailableText = status === 'loading' ? 'Loading…' : "Couldn't load school events";
+  const isCalendarShown = calendarLoadState === 'ready' && calendar !== null;
+  const lunchPlaceholder = useSkeletonRows(
+    AGENDA_LUNCH_ROWS,
+    menuUnavailable || menuItems === null ? null : menuItems.length
+  );
+  const eventsPlaceholder = useSkeletonRows(
+    AGENDA_EVENTS_ROWS,
+    isCalendarShown ? dayEvents.length : null
+  );
+  const holidaysPlaceholder = useSkeletonRows(
+    AGENDA_HOLIDAYS_ROWS,
+    isCalendarShown ? dayHolidays.length : null
+  );
+
+  const retryCalendar = () => {
+    setIsRetrying(true);
+    refresh().finally(() => setIsRetrying(false));
+  };
 
   return (
     <Card>
       <View style={styles.headerRow}>
         <Text style={styles.headline}>{headline}</Text>
-        {badge ? (
+        {isBadgeLoading ? (
+          <SkeletonShape style={styles.letterBadge} textStyle={styles.letterText}>
+            {PREDICTED_DAY_BADGE}
+          </SkeletonShape>
+        ) : badge ? (
           <View style={styles.letterBadge}>
             <Text style={styles.letterText}>{badge}</Text>
           </View>
@@ -95,11 +133,20 @@ export default function DayAgenda({
               <Text style={styles.retryLink}>Try again</Text>
             </TouchableOpacity>
           </View>
+        ) : menuItems === null && lunchPlaceholder.rows === 0 ? (
+          <SkeletonText
+            style={styles.emptyText}
+            sample="No lunch posted"
+            accessibilityLabel="Loading lunch"
+          />
         ) : menuItems === null ? (
-          <View style={styles.skeletonGroup}>
-            <View style={[styles.skeletonLine, styles.skeletonWide]} />
-            <View style={[styles.skeletonLine, styles.skeletonMid]} />
-            <View style={[styles.skeletonLine, styles.skeletonNarrow]} />
+          <View style={styles.itemList} accessible accessibilityLabel="Loading lunch">
+            {sampleRows(lunchPlaceholder.rows, LUNCH_SAMPLES).map((sample, index) => (
+              <View key={index} style={styles.itemRow}>
+                <ListMarker style={styles.marker} />
+                <SkeletonText style={styles.itemText} sample={sample} />
+              </View>
+            ))}
           </View>
         ) : menuItems.length === 0 ? (
           <Text style={styles.emptyText}>No lunch posted</Text>
@@ -119,10 +166,33 @@ export default function DayAgenda({
 
       <View style={styles.group}>
         <Text style={styles.groupLabel}>Events</Text>
-        {dayEvents.length === 0 && calendar ? (
-          <EmptyState icon="calendar" title="No events" message="Nothing is posted for this day." />
+        {calendarLoadState === 'loading' && eventsPlaceholder.rows === 0 ? (
+          <SkeletonText
+            style={styles.emptyText}
+            sample="No events"
+            accessibilityLabel="Loading events"
+          />
+        ) : calendarLoadState === 'loading' ? (
+          <View style={styles.itemList} accessible accessibilityLabel="Loading events">
+            {sampleRows(eventsPlaceholder.rows, EVENT_SAMPLES).map((sample, index) => (
+              <EventRowPlaceholder key={index} sample={sample} />
+            ))}
+          </View>
+        ) : calendarLoadState === 'failed' ? (
+          <View style={styles.itemList}>
+            <Text style={styles.emptyText}>Couldn&apos;t load school events</Text>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={retryCalendar}
+              accessibilityRole="button"
+              accessibilityLabel="Try loading school events again"
+              hitSlop={{ top: Spacing.lg, bottom: Spacing.lg, left: Spacing.sm, right: Spacing.sm }}
+            >
+              <Text style={styles.retryLink}>Try again</Text>
+            </TouchableOpacity>
+          </View>
         ) : dayEvents.length === 0 ? (
-          <Text style={styles.emptyText}>{unavailableText}</Text>
+          <Text style={styles.emptyText}>No events</Text>
         ) : (
           <View style={styles.itemList}>
             {dayEvents.map((event) => (
@@ -136,8 +206,25 @@ export default function DayAgenda({
 
       <View style={styles.group}>
         <Text style={styles.groupLabel}>Holidays</Text>
-        {dayHolidays.length === 0 ? (
-          <Text style={styles.emptyText}>{calendar ? 'No holidays' : unavailableText}</Text>
+        {calendarLoadState === 'loading' && holidaysPlaceholder.rows === 0 ? (
+          <SkeletonText
+            style={styles.emptyText}
+            sample="No holidays"
+            accessibilityLabel="Loading holidays"
+          />
+        ) : calendarLoadState === 'loading' ? (
+          <View style={styles.itemList} accessible accessibilityLabel="Loading holidays">
+            {sampleRows(holidaysPlaceholder.rows, HOLIDAY_SAMPLES).map((sample, index) => (
+              <View key={index} style={styles.itemRow}>
+                <ListMarker style={styles.marker} />
+                <SkeletonText style={styles.itemText} sample={sample} />
+              </View>
+            ))}
+          </View>
+        ) : calendarLoadState === 'failed' ? (
+          <Text style={styles.emptyText}>Couldn&apos;t load holidays</Text>
+        ) : dayHolidays.length === 0 ? (
+          <Text style={styles.emptyText}>No holidays</Text>
         ) : (
           <View style={styles.itemList}>
             {dayHolidays.map((holiday) => (
@@ -225,23 +312,5 @@ const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
     divider: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: colors.border,
-    },
-    skeletonGroup: {
-      gap: Spacing.sm,
-    },
-    skeletonLine: {
-      height: 12,
-      borderRadius: radius.sm,
-      borderCurve: 'continuous',
-      backgroundColor: colors.surfaceAlt,
-    },
-    skeletonWide: {
-      width: '82%',
-    },
-    skeletonMid: {
-      width: '64%',
-    },
-    skeletonNarrow: {
-      width: '48%',
     },
   });

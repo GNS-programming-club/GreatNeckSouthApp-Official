@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import Card from '@/components/ui/card';
+import SkeletonText from '@/components/ui/skeleton-text';
 import {
   Colors,
   Spacing,
@@ -18,11 +19,14 @@ import { useSchoolData } from '@/contexts/school-data-context';
 import { useTheme } from '@/contexts/theme-context';
 import { useTodayIso } from '@/hooks/use-today-iso';
 import { dayStatusFor, fromIsoDate, toIsoDate, weekDates } from '@/lib/day-letters';
+import { loadStateFor } from '@/lib/load-state';
 import { resolveSchoolDay } from '@/lib/school-day';
 
 type SchoolData = ReturnType<typeof useSchoolData>;
 
 const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const PREDICTED_DAY_LETTER = 'A';
+
 function isSameDay(a: Date, b: Date) {
   return (
     a.getFullYear() === b.getFullYear() &&
@@ -35,7 +39,7 @@ function stripLabel(
   day: Date,
   dayLetters: SchoolData['dayLetters'],
   calendar: SchoolData['calendar']
-) {
+): string | null {
   const weekday = day.getDay();
 
   if (weekday === 0 || weekday === 6) {
@@ -53,7 +57,7 @@ function stripLabel(
     return status.letter;
   }
 
-  return status.kind === 'no-school' ? 'Off' : '—';
+  return status.kind === 'no-school' ? 'Off' : null;
 }
 
 export function WeekStrip() {
@@ -63,7 +67,8 @@ export function WeekStrip() {
   const styles = useMemo(() => createStyles(colors, radius), [colors, radius]);
   const router = useRouter();
   const [weekOffset, setWeekOffset] = useState(0);
-  const { dayLetters, calendar } = useSchoolData();
+  const { dayLetters, calendar, status } = useSchoolData();
+  const isLettersLoading = loadStateFor(dayLetters !== null, status) === 'loading';
 
   const todayIso = useTodayIso();
   const today = useMemo(() => fromIsoDate(todayIso), [todayIso]);
@@ -122,7 +127,13 @@ export function WeekStrip() {
                 </Text>
               </View>
 
-              <Text style={[styles.letter, todayMarked && styles.letterToday]}>{letter}</Text>
+              {letter === null && isLettersLoading ? (
+                <SkeletonText style={styles.letter} sample={PREDICTED_DAY_LETTER} />
+              ) : (
+                <Text style={[styles.letter, todayMarked && styles.letterToday]}>
+                  {letter ?? '—'}
+                </Text>
+              )}
             </TouchableOpacity>
           );
         })}

@@ -1,15 +1,19 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import React, { useMemo, useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import PageHeader, { PageLargeTitle, useHeaderCollapse } from '@/components/tools/page-header';
+import Card from '@/components/ui/card';
 import RollingNumber from '@/components/ui/rolling-number';
+import SkeletonText, { LoadableText, SkeletonShape } from '@/components/ui/skeleton-text';
 import Stagger from '@/components/ui/stagger';
 import {
   Colors,
   Elevation,
   FontWeight,
+  IconSize,
   Opacity,
   Radii,
   type RadiusScale,
@@ -17,11 +21,13 @@ import {
   Tracking,
   Type,
 } from '@/constants/theme';
+import { useSchoolData } from '@/contexts/school-data-context';
 import { useTabBarClearance } from '@/contexts/tab-bar-context';
 import { useTheme } from '@/contexts/theme-context';
 import { parseClockToSeconds, useNowSeconds } from '@/hooks/use-live-period';
 import { useSchoolDay } from '@/hooks/use-school-day';
 import { useTodayIso } from '@/hooks/use-today-iso';
+import { loadStateFor } from '@/lib/load-state';
 
 const scheduleData = require('../../../assets/data/schedule.json');
 
@@ -52,9 +58,20 @@ const SchedulePage = () => {
   const styles = useMemo(() => createStyles(colors, radius), [colors, radius]);
   const nowSecondsET = useNowSeconds();
   const todayIso = useTodayIso();
-  const isSchoolToday = useSchoolDay(todayIso).kind === 'school';
+  const schoolDay = useSchoolDay(todayIso);
+  const { dayLetters, status, refresh } = useSchoolData();
+  const [isRetrying, setIsRetrying] = useState(false);
+  const lettersLoadState = isRetrying ? 'loading' : loadStateFor(dayLetters !== null, status);
+  const isLettersLoading = schoolDay.kind === 'unknown' && lettersLoadState === 'loading';
+  const isLettersFailed = schoolDay.kind === 'unknown' && lettersLoadState === 'failed';
+  const isSchoolToday = schoolDay.kind === 'school' || isLettersLoading;
   const collapse = useHeaderCollapse();
   const bottomClearance = { paddingBottom: useTabBarClearance() };
+
+  const retryLetters = () => {
+    setIsRetrying(true);
+    refresh().finally(() => setIsRetrying(false));
+  };
 
   const schedule = scheduleData as ScheduleData;
   const periods: Period[] = schedule.periods;
@@ -87,6 +104,40 @@ const SchedulePage = () => {
             <Text style={styles.statLabel}>In class</Text>
           </View>
         </View>
+
+        {isSchoolToday ? null : (
+          <Card elevation="flat" style={styles.dayBanner}>
+            <Feather
+              name={schoolDay.kind === 'no-school' ? 'sun' : 'help-circle'}
+              size={IconSize.md}
+              color={colors.primary}
+            />
+            <Text style={styles.dayBannerText}>
+              {schoolDay.kind === 'no-school'
+                ? 'No school today'
+                : isLettersFailed
+                  ? "Couldn't load the schedule"
+                  : 'Schedule unknown'}
+            </Text>
+            {isLettersFailed ? (
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={retryLetters}
+                accessibilityRole="button"
+                accessibilityLabel="Try loading the schedule again"
+                hitSlop={{
+                  top: Spacing.md,
+                  bottom: Spacing.md,
+                  left: Spacing.sm,
+                  right: Spacing.sm,
+                }}
+                style={styles.retryButton}
+              >
+                <Text style={styles.retryText}>Try again</Text>
+              </TouchableOpacity>
+            ) : null}
+          </Card>
+        )}
 
         <Stagger>
           {periods.map((period, index) => {
@@ -134,27 +185,67 @@ const SchedulePage = () => {
 
                 {isActive ? (
                   <View style={styles.content}>
-                    <View style={styles.activeCard}>
-                      <View style={styles.activePill}>
-                        <Text style={styles.activePillText}>NOW</Text>
-                      </View>
+                    <View
+                      style={styles.activeCard}
+                      accessible={isLettersLoading}
+                      accessibilityLabel={isLettersLoading ? "Loading today's schedule" : undefined}
+                    >
+                      {isLettersLoading ? (
+                        <SkeletonShape
+                          onAccent
+                          style={styles.activePill}
+                          textStyle={styles.activePillText}
+                        >
+                          NOW
+                        </SkeletonShape>
+                      ) : (
+                        <View style={styles.activePill}>
+                          <Text style={styles.activePillText}>NOW</Text>
+                        </View>
+                      )}
 
                       <View style={styles.numeralRow}>
-                        <RollingNumber value={minutesLeft} style={styles.numeral} />
-                        <Text style={styles.numeralLabel}>min left</Text>
+                        {isLettersLoading ? (
+                          <SkeletonText
+                            onAccent
+                            style={[styles.numeral, styles.numeralDigits]}
+                            sample={String(minutesLeft)}
+                          />
+                        ) : (
+                          <RollingNumber value={minutesLeft} style={styles.numeral} />
+                        )}
+                        <LoadableText
+                          onAccent
+                          isLoading={isLettersLoading}
+                          style={styles.numeralLabel}
+                        >
+                          min left
+                        </LoadableText>
                       </View>
 
                       <View style={styles.metaRow}>
-                        <Text style={styles.metaName}>{period.period}</Text>
+                        <LoadableText onAccent isLoading={isLettersLoading} style={styles.metaName}>
+                          {period.period}
+                        </LoadableText>
                         <View style={styles.metaDivider} />
-                        <Text style={styles.metaRange}>
-                          {period.start} → {period.end}
-                        </Text>
+                        <LoadableText
+                          onAccent
+                          isLoading={isLettersLoading}
+                          style={styles.metaRange}
+                        >
+                          {`${period.start} → ${period.end}`}
+                        </LoadableText>
                       </View>
 
-                      <View style={styles.track}>
-                        <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
-                      </View>
+                      {isLettersLoading ? (
+                        <SkeletonShape onAccent style={styles.track} />
+                      ) : (
+                        <View style={styles.track}>
+                          <View
+                            style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]}
+                          />
+                        </View>
+                      )}
                     </View>
                   </View>
                 ) : (
@@ -228,6 +319,25 @@ const createStyles = (colors: typeof Colors.light, radius: RadiusScale) =>
       ...Type.caption,
       color: colors.mutedText,
       marginTop: Spacing.xs,
+    },
+    dayBanner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.md,
+    },
+    dayBannerText: {
+      flex: 1,
+      color: colors.text,
+      fontSize: Type.body.fontSize,
+      fontWeight: FontWeight.semibold,
+    },
+    retryButton: {
+      paddingVertical: Spacing.xs,
+    },
+    retryText: {
+      color: colors.primary,
+      fontSize: Type.label.fontSize,
+      fontWeight: FontWeight.bold,
     },
     row: {
       flexDirection: 'row',
@@ -329,6 +439,10 @@ const createStyles = (colors: typeof Colors.light, radius: RadiusScale) =>
     numeral: {
       color: colors.primaryText,
       ...Type.hero,
+    },
+    numeralDigits: {
+      fontVariant: ['tabular-nums'],
+      height: Type.hero.lineHeight,
     },
     numeralLabel: {
       color: colors.onPrimaryMuted,

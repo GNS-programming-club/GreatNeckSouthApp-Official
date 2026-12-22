@@ -3,28 +3,42 @@ import React, { useMemo, useState } from 'react';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import Card from '@/components/ui/card';
-import Shimmer from '@/components/ui/shimmer';
 import ListMarker from '@/components/ui/list-marker';
+import SkeletonText, { ReservedSpace, useSkeletonRows } from '@/components/ui/skeleton-text';
 import { useToast } from '@/components/ui/toast';
 import { Colors, FontWeight, IconSize, Spacing, Tracking, Type } from '@/constants/theme';
 import { useSchoolData } from '@/contexts/school-data-context';
 import { useTheme } from '@/contexts/theme-context';
+import { loadStateFor } from '@/lib/load-state';
 import { formatUpdatedAgo } from '@/lib/school-data';
+import { ANNOUNCEMENT_ROWS, ANNOUNCEMENT_SAMPLES, sampleRows } from '@/lib/skeleton-rows';
 
 const COLLAPSED_COUNT = 3;
+const COLLAPSED_TEXT_LINES = 3;
 
 export default function AnnouncementsCard() {
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { announcements, status } = useSchoolData();
+  const { announcements, status, refresh } = useSchoolData();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const loadState = isRetrying ? 'loading' : loadStateFor(announcements !== null, status);
   const toast = useToast();
 
   const items = announcements?.items ?? [];
   const visibleItems = isExpanded ? items : items.slice(0, COLLAPSED_COUNT);
   const hiddenCount = items.length - COLLAPSED_COUNT;
   const deckUrl = announcements?.deckUrl ?? null;
+  const placeholder = useSkeletonRows(
+    ANNOUNCEMENT_ROWS,
+    loadState === 'ready' && announcements ? items.length : null
+  );
+
+  const retryAnnouncements = () => {
+    setIsRetrying(true);
+    refresh().finally(() => setIsRetrying(false));
+  };
 
   return (
     <Card style={styles.card}>
@@ -33,14 +47,41 @@ export default function AnnouncementsCard() {
         <Text style={styles.label}>Announcements</Text>
       </View>
 
-      {!announcements && status === 'loading' ? (
+      {loadState === 'loading' && placeholder.rows === 0 ? (
+        <SkeletonText
+          style={styles.muted}
+          sample="No announcements right now"
+          accessibilityLabel="Loading announcements"
+        />
+      ) : loadState === 'loading' ? (
         <View style={styles.list} accessible accessibilityLabel="Loading announcements">
-          <Shimmer style={styles.skeletonWide} />
-          <Shimmer style={styles.skeletonMid} />
-          <Shimmer style={styles.skeletonNarrow} />
+          {sampleRows(placeholder.rows, ANNOUNCEMENT_SAMPLES).map((sample, index) => (
+            <View key={index} style={styles.itemRow}>
+              <ListMarker style={styles.marker} />
+              <View style={styles.itemBody}>
+                <SkeletonText
+                  style={styles.itemText}
+                  numberOfLines={COLLAPSED_TEXT_LINES}
+                  sample={sample}
+                />
+              </View>
+            </View>
+          ))}
         </View>
-      ) : !announcements ? (
-        <Text style={styles.muted}>Couldn&apos;t load announcements</Text>
+      ) : loadState === 'failed' ? (
+        <View style={styles.list}>
+          <Text style={styles.muted}>Couldn&apos;t load announcements</Text>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={retryAnnouncements}
+            accessibilityRole="button"
+            accessibilityLabel="Try loading announcements again"
+            hitSlop={{ top: Spacing.md, bottom: Spacing.md, left: Spacing.sm, right: Spacing.sm }}
+            style={styles.retryButton}
+          >
+            <Text style={styles.toggle}>Try again</Text>
+          </TouchableOpacity>
+        </View>
       ) : items.length === 0 ? (
         <Text style={styles.muted}>No announcements right now</Text>
       ) : (
@@ -51,7 +92,10 @@ export default function AnnouncementsCard() {
               <View style={styles.itemBody}>
                 {item.club ? <Text style={styles.club}>{item.club}</Text> : null}
                 {item.title ? <Text style={styles.itemTitle}>{item.title}</Text> : null}
-                <Text style={styles.itemText} numberOfLines={isExpanded ? undefined : 3}>
+                <Text
+                  style={styles.itemText}
+                  numberOfLines={isExpanded ? undefined : COLLAPSED_TEXT_LINES}
+                >
                   {item.text}
                 </Text>
               </View>
@@ -70,6 +114,10 @@ export default function AnnouncementsCard() {
             {isExpanded ? 'Show less' : `Show all (${items.length})`}
           </Text>
         </TouchableOpacity>
+      ) : loadState === 'loading' && placeholder.overflows ? (
+        <ReservedSpace>
+          <Text style={styles.toggle}>Show all</Text>
+        </ReservedSpace>
       ) : null}
 
       {announcements ? (
@@ -93,6 +141,12 @@ export default function AnnouncementsCard() {
             </TouchableOpacity>
           ) : null}
         </View>
+      ) : loadState === 'loading' ? (
+        <ReservedSpace>
+          <View style={styles.footerRow}>
+            <Text style={styles.footer}>Updated just now</Text>
+          </View>
+        </ReservedSpace>
       ) : null}
     </Card>
   );
@@ -151,19 +205,14 @@ const createStyles = (colors: (typeof Colors)['light']) =>
       fontSize: Type.body.fontSize,
       fontWeight: FontWeight.semibold,
     },
-    skeletonWide: {
-      width: '88%',
-    },
-    skeletonMid: {
-      width: '72%',
-    },
-    skeletonNarrow: {
-      width: '54%',
-    },
     toggle: {
       color: colors.primary,
       fontSize: Type.label.fontSize,
       fontWeight: FontWeight.bold,
+    },
+    retryButton: {
+      alignSelf: 'flex-start',
+      paddingVertical: Spacing.xs,
     },
     footerRow: {
       flexDirection: 'row',

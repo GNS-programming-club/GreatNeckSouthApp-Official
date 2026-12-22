@@ -10,7 +10,9 @@ import {
 } from 'expo-router/react-navigation';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -20,9 +22,15 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
 function ThemedNavigation() {
   const { actualTheme } = useTheme();
   const navigationTheme = ThemeTraits[actualTheme].isDark ? DarkTheme : DefaultTheme;
+
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
 
   return (
     <NavigationThemeProvider value={navigationTheme}>

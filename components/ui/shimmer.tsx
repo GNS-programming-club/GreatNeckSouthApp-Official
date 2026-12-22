@@ -12,14 +12,17 @@ import Animated, {
 
 import { Colors, Opacity, Radii, type RadiusScale } from '@/constants/theme';
 import { useTheme } from '@/contexts/theme-context';
+import { withAlpha } from '@/lib/color';
 
 const PULSE_DURATION_MS = 750;
 
 type ShimmerProps = {
   style?: StyleProp<ViewStyle>;
+  onAccent?: boolean;
+  children?: React.ReactNode;
 };
 
-export default function Shimmer({ style }: ShimmerProps) {
+export default function Shimmer({ style, onAccent = false, children }: ShimmerProps) {
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
   const radius = Radii[actualTheme];
@@ -47,15 +50,28 @@ export default function Shimmer({ style }: ShimmerProps) {
 
   const pulseStyle = useAnimatedStyle(() => ({ opacity: pulseOpacity.get() }));
 
-  return <Animated.View pointerEvents="none" style={[styles.block, style, pulseStyle]} />;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.shape, style, onAccent ? styles.fillOnAccent : styles.fill, pulseStyle]}
+    >
+      {children}
+    </Animated.View>
+  );
 }
 
 const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
   StyleSheet.create({
-    block: {
-      height: 12,
+    shape: {
       borderRadius: radius.sm,
       borderCurve: 'continuous',
+    },
+    fill: {
       backgroundColor: colors.surfaceAlt,
+    },
+    fillOnAccent: {
+      backgroundColor: withAlpha(colors.primaryText, Opacity.faint),
     },
   });

@@ -1,12 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { getMenuItemsForDay, getParsedMenuForMonth } from '@/api/daily-menu';
 import DayAgenda from '@/components/calendar/day-agenda';
 import MonthCalendar from '@/components/calendar/month-calendar';
 import { useMonthMenu } from '@/components/calendar/use-month-menu';
 import Screen from '@/components/ui/screen';
+import SkeletonText, { ReservedSpace } from '@/components/ui/skeleton-text';
 import Stagger from '@/components/ui/stagger';
 import {
   Colors,
@@ -18,9 +19,15 @@ import {
   Tracking,
   Type,
 } from '@/constants/theme';
+import { useSchoolData } from '@/contexts/school-data-context';
 import { useTheme } from '@/contexts/theme-context';
 import { useSchoolDay } from '@/hooks/use-school-day';
 import { useTodayIso } from '@/hooks/use-today-iso';
+import { loadStateFor } from '@/lib/load-state';
+import { formatUpdatedAgo } from '@/lib/school-data';
+
+const MINIMUM_REFRESH_SPINNER_MS = 800;
+const PREDICTED_DAY_LETTER = 'A';
 
 const MONTHS_SHORT = [
   'Jan',
@@ -76,14 +83,14 @@ export default function CalendarScreen() {
   } = useMonthMenu(selectedDateObj.getFullYear(), selectedDateObj.getMonth() + 1);
 
   const menuItems = useMemo<string[] | null>(() => {
-    if (loading) {
-      return null;
+    if (!menu) {
+      return loading ? null : [];
     }
 
     const selectedMonth = selectedDateObj.getMonth() + 1;
     const selectedYear = selectedDateObj.getFullYear();
 
-    if (!menu || menu.month !== selectedMonth || menu.year !== selectedYear) {
+    if (menu.month !== selectedMonth || menu.year !== selectedYear) {
       return [];
     }
 
@@ -98,7 +105,26 @@ export default function CalendarScreen() {
     getParsedMenuForMonth(year, month).catch(() => undefined);
   }, []);
 
+  const { calendar, dayLetters, status, refresh } = useSchoolData();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const handlePullToRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    reloadMenu();
+
+    try {
+      await Promise.all([
+        refresh(),
+        new Promise((resolve) => setTimeout(resolve, MINIMUM_REFRESH_SPINNER_MS)),
+      ]);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [refresh, reloadMenu]);
+
   const todayStatus = useSchoolDay(todayISO);
+  const isDayLetterLoading =
+    todayStatus.kind === 'unknown' && loadStateFor(dayLetters !== null, status) === 'loading';
+  const isCalendarLoading = loadStateFor(calendar !== null, status) === 'loading';
   const heroLetter =
     todayStatus.kind === 'school'
       ? todayStatus.letter
@@ -109,14 +135,32 @@ export default function CalendarScreen() {
   const heroDate = `${MONTHS_SHORT[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
 
   return (
-    <Screen>
+    <Screen
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={handlePullToRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
+      }
+    >
       <Stagger>
         <View style={styles.hero}>
           <View style={styles.heroPill}>
             <Text style={styles.heroPillText}>Today</Text>
           </View>
           <View style={styles.heroRow}>
-            <Text style={styles.heroLetter}>{heroLetter}</Text>
+            {isDayLetterLoading ? (
+              <SkeletonText
+                onAccent
+                style={styles.heroLetter}
+                sample={PREDICTED_DAY_LETTER}
+                accessibilityLabel="Loading day letter"
+              />
+            ) : (
+              <Text style={styles.heroLetter}>{heroLetter}</Text>
+            )}
             <View style={styles.heroMeta}>
               <Text style={styles.heroMetaLabel}>{heroLabel}</Text>
               <Text style={styles.heroDate}>{heroDate}</Text>
@@ -137,6 +181,16 @@ export default function CalendarScreen() {
           menuUnavailable={menuError}
           onRetryMenu={reloadMenu}
         />
+
+        {calendar ? (
+          <Text style={styles.updatedText}>
+            {formatUpdatedAgo(calendar.generatedAt, new Date())}
+          </Text>
+        ) : isCalendarLoading ? (
+          <ReservedSpace>
+            <Text style={styles.updatedText}>Updated just now</Text>
+          </ReservedSpace>
+        ) : null}
       </Stagger>
     </Screen>
   );
@@ -193,5 +247,11 @@ const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
       color: colors.primaryText,
       fontSize: Type.heading.fontSize,
       fontWeight: FontWeight.bold,
+    },
+    updatedText: {
+      color: colors.mutedText,
+      fontSize: Type.caption.fontSize,
+      fontWeight: FontWeight.semibold,
+      paddingHorizontal: Spacing.xs,
     },
   });
