@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { getParsedMenuForMonth, type ParsedMenu } from '@/api/daily-menu';
 import { loadMenuOrSavedCopy, parseSavedMenu, savedMenuKey } from '@/lib/daily-menu-cache';
+import { appDataOverride } from '@/lib/data-override';
 
 type MonthMenuState = {
   menu: ParsedMenu | null;
@@ -59,6 +60,18 @@ export function useMonthMenu(year: number, month: number): MonthMenuState {
   }, [year, month, reloadCount]);
 
   const reload = useCallback(() => setReloadCount((count) => count + 1), []);
+  const forcedMode = useSyncExternalStore(
+    appDataOverride.subscribe,
+    () => appDataOverride.get().lunch
+  );
+
+  if (forcedMode === 'loading') {
+    return { menu: null, loading: true, error: false, reload };
+  }
+
+  if (forcedMode === 'failed') {
+    return { menu: null, loading: false, error: true, reload };
+  }
 
   if (loaded?.monthKey !== monthKey) {
     return { menu: null, loading: true, error: false, reload };

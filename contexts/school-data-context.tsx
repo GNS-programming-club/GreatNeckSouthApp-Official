@@ -7,6 +7,7 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { AppState } from 'react-native';
 
@@ -17,6 +18,7 @@ import {
   type DayLettersFile,
   type DayStatus,
 } from '@/lib/day-letters';
+import { appDataOverride } from '@/lib/data-override';
 import {
   parseAnnouncementsFile,
   parseCalendarFile,
@@ -229,16 +231,30 @@ export function SchoolDataProvider({ children }: { children: React.ReactNode }) 
           ? 'cached'
           : 'unavailable';
 
-  const value = useMemo<SchoolDataValue>(
-    () => ({
+  const forcedMode = useSyncExternalStore(
+    appDataOverride.subscribe,
+    () => appDataOverride.get().schoolData
+  );
+
+  const value = useMemo<SchoolDataValue>(() => {
+    if (forcedMode !== 'normal') {
+      return {
+        calendar: null,
+        announcements: null,
+        dayLetters: null,
+        status: forcedMode === 'loading' ? 'loading' : 'unavailable',
+        refresh,
+      };
+    }
+
+    return {
       calendar: files.calendar,
       announcements: files.announcements,
       dayLetters: files.dayLetters?.letters ?? null,
       status,
       refresh,
-    }),
-    [files, status, refresh]
-  );
+    };
+  }, [forcedMode, files, status, refresh]);
 
   return <SchoolDataContext.Provider value={value}>{children}</SchoolDataContext.Provider>;
 }

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Feather from '@expo/vector-icons/Feather';
 import { Redirect, Stack, useRouter } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,6 +17,7 @@ import { useTheme } from '@/contexts/theme-context';
 import { useClockVersion } from '@/hooks/use-clock-version';
 import { parseClockToSeconds } from '@/hooks/use-live-period';
 import { appClock } from '@/lib/clock';
+import { appDataOverride, type ForcedDataMode } from '@/lib/data-override';
 import { toIsoDate } from '@/lib/day-letters';
 import {
   buildScenarios,
@@ -36,6 +37,12 @@ const SPEED_OPTIONS: SegmentOption<SpeedValue>[] = [
   { value: '1', label: '1×' },
   { value: '10', label: '10×' },
   { value: '60', label: '60×' },
+];
+
+const DATA_MODE_OPTIONS: SegmentOption<ForcedDataMode>[] = [
+  { value: 'normal', label: 'Normal' },
+  { value: 'loading', label: 'Loading' },
+  { value: 'failed', label: 'Failed' },
 ];
 
 const periodBounds: PeriodBounds[] = scheduleData.periods.flatMap((period) => {
@@ -99,6 +106,7 @@ export default function DevScenarios() {
   const clockLabel = useLiveClockLabel();
   useClockVersion();
   const isOverridden = appClock.isOverridden();
+  const dataOverrides = useSyncExternalStore(appDataOverride.subscribe, appDataOverride.get);
 
   if (!DEV_TOOLS_ENABLED) {
     return <Redirect href="/" />;
@@ -113,6 +121,12 @@ export default function DevScenarios() {
 
     appClock.override(easternWallTimeToDate(scenarioDate, scenario.secondsOfDay), scenario.speed);
     router.navigate('/');
+  };
+
+  const backToRealData = () => {
+    appClock.clear();
+    appDataOverride.set('schoolData', 'normal');
+    appDataOverride.set('lunch', 'normal');
   };
 
   const replayFirstLaunch = async () => {
@@ -139,13 +153,38 @@ export default function DevScenarios() {
               <ActionRow
                 icon="rotate-ccw"
                 title="Back to real time"
-                onPress={() => appClock.clear()}
+                onPress={backToRealData}
                 styles={styles}
                 colors={colors}
               />
             </>
           ) : null}
         </Card>
+
+        <View style={styles.dataGroup}>
+          <Card style={styles.statusCard}>
+            <Text style={styles.label}>DATA</Text>
+            <View style={styles.dataRow}>
+              <Text style={styles.dataRowTitle}>School data</Text>
+              <SegmentedControl
+                options={DATA_MODE_OPTIONS}
+                value={dataOverrides.schoolData}
+                onChange={(mode) => appDataOverride.set('schoolData', mode)}
+              />
+            </View>
+            <View style={styles.dataRow}>
+              <Text style={styles.dataRowTitle}>Lunch</Text>
+              <SegmentedControl
+                options={DATA_MODE_OPTIONS}
+                value={dataOverrides.lunch}
+                onChange={(mode) => appDataOverride.set('lunch', mode)}
+              />
+            </View>
+          </Card>
+          <Text style={styles.dataNote}>
+            Forces every screen to act as if nothing is saved on the phone.
+          </Text>
+        </View>
 
         <Section title="Time of day">
           <View style={styles.list}>
@@ -242,6 +281,21 @@ const createStyles = (colors: typeof Colors.light) =>
     statusValue: {
       ...Type.heading,
       color: colors.text,
+    },
+    dataGroup: {
+      gap: Spacing.sm,
+    },
+    dataRow: {
+      gap: Spacing.xs,
+    },
+    dataRowTitle: {
+      fontSize: Type.body.fontSize,
+      fontWeight: FontWeight.bold,
+      color: colors.text,
+    },
+    dataNote: {
+      ...Type.caption,
+      color: colors.mutedText,
     },
     list: {
       gap: Spacing.sm,
