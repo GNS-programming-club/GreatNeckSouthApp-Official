@@ -1,15 +1,6 @@
 {
-  "generatedAt": "2026-12-20T08:22:05.382Z",
+  "generatedAt": "2026-12-24T10:39:53.481Z",
   "events": [
-    {
-      "id": "bd8302d4-4a4d-52fd-ad1d-9d218989077a",
-      "title": "Winter Concert II",
-      "source": "school",
-      "location": "South Middle",
-      "allDay": false,
-      "start": "2026-12-16T19:00:00-05:00",
-      "end": "2026-12-16T21:00:00-05:00"
-    },
     {
       "id": "0f40f696-db2f-52a8-b96b-de4c74883da2",
       "title": "Research Round Tables",
