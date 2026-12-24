@@ -2,7 +2,11 @@ export type LoadState = 'ready' | 'loading' | 'failed';
 
 type DownloadStatus = 'loading' | 'live' | 'cached' | 'unavailable';
 
-export function loadStateFor(hasData: boolean, status: DownloadStatus): LoadState {
+export function loadStateFor(
+  hasData: boolean,
+  status: DownloadStatus,
+  isRefreshing: boolean
+): LoadState {
   if (hasData) {
     return 'ready';
   }
@@ -11,5 +15,9 @@ export function loadStateFor(hasData: boolean, status: DownloadStatus): LoadStat
     return 'loading';
   }
 
-  return status === 'live' ? 'ready' : 'failed';
+  if (status === 'live') {
+    return 'ready';
+  }
+
+  return isRefreshing ? 'loading' : 'failed';
 }

@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import EventRow, { EventRowPlaceholder } from '@/components/calendar/event-row';
@@ -27,9 +27,8 @@ export default function EventsCard({ todayIso }: { todayIso: string }) {
   const colors = Colors[actualTheme];
   const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
-  const { calendar, status, refresh } = useSchoolData();
-  const [isRetrying, setIsRetrying] = useState(false);
-  const loadState = isRetrying ? 'loading' : loadStateFor(calendar !== null, status);
+  const { calendar, status, isRefreshing, refresh } = useSchoolData();
+  const loadState = loadStateFor(calendar !== null, status, isRefreshing);
 
   const events = useMemo(() => calendar?.events ?? [], [calendar]);
   const todayEvents = useMemo(() => eventsOnDate(events, todayIso), [events, todayIso]);
@@ -40,8 +39,7 @@ export default function EventsCard({ todayIso }: { todayIso: string }) {
   );
 
   const retryEvents = () => {
-    setIsRetrying(true);
-    refresh().finally(() => setIsRetrying(false));
+    refresh();
   };
 
   return (

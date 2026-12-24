@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import MetalRim from '@/components/ui/metal-rim';
@@ -42,9 +42,8 @@ export default function LiveNowCard({ nextSchoolDay }: LiveNowCardProps) {
   const { live: livePeriod } = useLivePeriod();
   const todayIso = useTodayIso();
   const schoolDay = useSchoolDay(todayIso);
-  const { dayLetters, status, refresh } = useSchoolData();
-  const [isRetrying, setIsRetrying] = useState(false);
-  const lettersLoadState = isRetrying ? 'loading' : loadStateFor(dayLetters !== null, status);
+  const { dayLetters, status, isRefreshing, refresh } = useSchoolData();
+  const lettersLoadState = loadStateFor(dayLetters !== null, status, isRefreshing);
   const isLettersLoading = schoolDay.kind === 'unknown' && lettersLoadState === 'loading';
   const isLettersFailed = schoolDay.kind === 'unknown' && lettersLoadState === 'failed';
   const isNoSchool = schoolDay.kind === 'no-school';
@@ -67,8 +66,7 @@ export default function LiveNowCard({ nextSchoolDay }: LiveNowCardProps) {
         : 'Done';
 
   const retryLetters = () => {
-    setIsRetrying(true);
-    refresh().finally(() => setIsRetrying(false));
+    refresh();
   };
 
   const pillContent = (

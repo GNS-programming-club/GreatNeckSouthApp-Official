@@ -40,6 +40,7 @@ type SchoolDataValue = {
   announcements: AnnouncementsFile | null;
   dayLetters: DayLetters | null;
   status: SchoolDataStatus;
+  isRefreshing: boolean;
   refresh: () => Promise<void>;
 };
 
@@ -103,6 +104,7 @@ async function fetchFile(key: FileKey): Promise<unknown> {
 export function SchoolDataProvider({ children }: { children: React.ReactNode }) {
   const [files, setFiles] = useState<SchoolDataFiles>(EMPTY_FILES);
   const [fetchOutcome, setFetchOutcome] = useState<'pending' | 'complete' | 'partial'>('pending');
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const lastSuccessfulRefreshAt = useRef(0);
   const failedAttempts = useRef(0);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -123,6 +125,7 @@ export function SchoolDataProvider({ children }: { children: React.ReactNode }) 
       }
 
       cancelRetry();
+      setIsRefreshing(true);
 
       const fetchAll = async () => {
         const fetched = await Promise.all(FILE_KEYS.map(fetchFile));
@@ -164,6 +167,10 @@ export function SchoolDataProvider({ children }: { children: React.ReactNode }) 
 
       refreshInFlight.current = fetchAll().finally(() => {
         refreshInFlight.current = null;
+
+        if (!isUnmounted.current) {
+          setIsRefreshing(false);
+        }
       });
 
       return refreshInFlight.current;
@@ -243,6 +250,7 @@ export function SchoolDataProvider({ children }: { children: React.ReactNode }) 
         announcements: null,
         dayLetters: null,
         status: forcedMode === 'loading' ? 'loading' : 'unavailable',
+        isRefreshing,
         refresh,
       };
     }
@@ -252,9 +260,10 @@ export function SchoolDataProvider({ children }: { children: React.ReactNode }) 
       announcements: files.announcements,
       dayLetters: files.dayLetters?.letters ?? null,
       status,
+      isRefreshing,
       refresh,
     };
-  }, [forcedMode, files, status, refresh]);
+  }, [forcedMode, files, status, isRefreshing, refresh]);
 
   return <SchoolDataContext.Provider value={value}>{children}</SchoolDataContext.Provider>;
 }

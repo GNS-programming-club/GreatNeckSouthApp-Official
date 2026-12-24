@@ -67,8 +67,8 @@ export function WeekStrip() {
   const styles = useMemo(() => createStyles(colors, radius), [colors, radius]);
   const router = useRouter();
   const [weekOffset, setWeekOffset] = useState(0);
-  const { dayLetters, calendar, status } = useSchoolData();
-  const isLettersLoading = loadStateFor(dayLetters !== null, status) === 'loading';
+  const { dayLetters, calendar, status, isRefreshing } = useSchoolData();
+  const isLettersLoading = loadStateFor(dayLetters !== null, status, isRefreshing) === 'loading';
 
   const todayIso = useTodayIso();
   const today = useMemo(() => fromIsoDate(todayIso), [todayIso]);

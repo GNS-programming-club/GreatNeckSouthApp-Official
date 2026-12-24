@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import EventRow, { EventRowPlaceholder } from '@/components/calendar/event-row';
@@ -66,10 +66,9 @@ export default function DayAgenda({
   const radius = Radii[actualTheme];
   const styles = useMemo(() => createStyles(colors, radius), [colors, radius]);
 
-  const { calendar, dayLetters, status, refresh } = useSchoolData();
-  const [isRetrying, setIsRetrying] = useState(false);
-  const calendarLoadState = isRetrying ? 'loading' : loadStateFor(calendar !== null, status);
-  const lettersLoadState = isRetrying ? 'loading' : loadStateFor(dayLetters !== null, status);
+  const { calendar, dayLetters, status, isRefreshing, refresh } = useSchoolData();
+  const calendarLoadState = loadStateFor(calendar !== null, status, isRefreshing);
+  const lettersLoadState = loadStateFor(dayLetters !== null, status, isRefreshing);
 
   const isoDate = toIsoDate(date);
   const headline = `${WEEKDAYS[date.getDay()]}, ${MONTHS[date.getMonth()]} ${date.getDate()}`;
@@ -100,8 +99,7 @@ export default function DayAgenda({
   );
 
   const retryCalendar = () => {
-    setIsRetrying(true);
-    refresh().finally(() => setIsRetrying(false));
+    refresh();
   };
 
   return (

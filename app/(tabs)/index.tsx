@@ -41,9 +41,10 @@ export default function HomeScreen() {
   const now = appClock.now();
   const today = todayIso === toIsoDate(now) ? now : fromIsoDate(todayIso);
   const todayStatus = useSchoolDay(todayIso);
-  const { refresh, dayLetters, status } = useSchoolData();
+  const { refresh, dayLetters, status, isRefreshing: isSchoolDataRefreshing } = useSchoolData();
   const isDayLetterLoading =
-    todayStatus.kind === 'unknown' && loadStateFor(dayLetters !== null, status) === 'loading';
+    todayStatus.kind === 'unknown' &&
+    loadStateFor(dayLetters !== null, status, isSchoolDataRefreshing) === 'loading';
   const upcomingSchoolDay = useNextOpenSchoolDay(todayIso);
   const todayLetter = todayStatus.kind === 'school' ? todayStatus.letter : null;
   const dayGlyph = todayLetter ?? (todayStatus.kind === 'no-school' ? 'Off' : '—');

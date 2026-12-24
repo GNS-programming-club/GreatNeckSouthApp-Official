@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -59,9 +59,8 @@ const SchedulePage = () => {
   const nowSecondsET = useNowSeconds();
   const todayIso = useTodayIso();
   const schoolDay = useSchoolDay(todayIso);
-  const { dayLetters, status, refresh } = useSchoolData();
-  const [isRetrying, setIsRetrying] = useState(false);
-  const lettersLoadState = isRetrying ? 'loading' : loadStateFor(dayLetters !== null, status);
+  const { dayLetters, status, isRefreshing, refresh } = useSchoolData();
+  const lettersLoadState = loadStateFor(dayLetters !== null, status, isRefreshing);
   const isLettersLoading = schoolDay.kind === 'unknown' && lettersLoadState === 'loading';
   const isLettersFailed = schoolDay.kind === 'unknown' && lettersLoadState === 'failed';
   const isSchoolToday = schoolDay.kind === 'school' || isLettersLoading;
@@ -69,8 +68,7 @@ const SchedulePage = () => {
   const bottomClearance = { paddingBottom: useTabBarClearance() };
 
   const retryLetters = () => {
-    setIsRetrying(true);
-    refresh().finally(() => setIsRetrying(false));
+    refresh();
   };
 
   const schedule = scheduleData as ScheduleData;

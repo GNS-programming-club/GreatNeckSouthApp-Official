@@ -20,10 +20,9 @@ export default function AnnouncementsCard() {
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { announcements, status, refresh } = useSchoolData();
+  const { announcements, status, isRefreshing, refresh } = useSchoolData();
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isRetrying, setIsRetrying] = useState(false);
-  const loadState = isRetrying ? 'loading' : loadStateFor(announcements !== null, status);
+  const loadState = loadStateFor(announcements !== null, status, isRefreshing);
   const toast = useToast();
 
   const items = announcements?.items ?? [];
@@ -36,8 +35,7 @@ export default function AnnouncementsCard() {
   );
 
   const retryAnnouncements = () => {
-    setIsRetrying(true);
-    refresh().finally(() => setIsRetrying(false));
+    refresh();
   };
 
   return (

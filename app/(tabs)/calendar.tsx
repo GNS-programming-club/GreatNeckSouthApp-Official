@@ -105,7 +105,13 @@ export default function CalendarScreen() {
     getParsedMenuForMonth(year, month).catch(() => undefined);
   }, []);
 
-  const { calendar, dayLetters, status, refresh } = useSchoolData();
+  const {
+    calendar,
+    dayLetters,
+    status,
+    isRefreshing: isSchoolDataRefreshing,
+    refresh,
+  } = useSchoolData();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const handlePullToRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -123,8 +129,10 @@ export default function CalendarScreen() {
 
   const todayStatus = useSchoolDay(todayISO);
   const isDayLetterLoading =
-    todayStatus.kind === 'unknown' && loadStateFor(dayLetters !== null, status) === 'loading';
-  const isCalendarLoading = loadStateFor(calendar !== null, status) === 'loading';
+    todayStatus.kind === 'unknown' &&
+    loadStateFor(dayLetters !== null, status, isSchoolDataRefreshing) === 'loading';
+  const isCalendarLoading =
+    loadStateFor(calendar !== null, status, isSchoolDataRefreshing) === 'loading';
   const heroLetter =
     todayStatus.kind === 'school'
       ? todayStatus.letter
