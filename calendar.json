@@ -1,15 +1,6 @@
 {
-  "generatedAt": "2026-12-24T10:39:53.481Z",
+  "generatedAt": "2026-12-25T10:47:59.130Z",
   "events": [
-    {
-      "id": "0f40f696-db2f-52a8-b96b-de4c74883da2",
-      "title": "Research Round Tables",
-      "source": "school",
-      "location": "Library",
-      "allDay": false,
-      "start": "2026-12-17T14:45:00-05:00",
-      "end": "2026-12-17T16:45:00-05:00"
-    },
     {
       "id": "32e16dc7-bde3-5096-a01b-0b3bb3274d3c",
       "title": "First Day of Winter",
