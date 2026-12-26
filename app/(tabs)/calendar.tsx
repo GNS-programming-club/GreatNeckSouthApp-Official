@@ -21,10 +21,13 @@ import {
 } from '@/constants/theme';
 import { useSchoolData } from '@/contexts/school-data-context';
 import { useTheme } from '@/contexts/theme-context';
+import { useForcedCrash } from '@/hooks/use-forced-crash';
 import { useSchoolDay } from '@/hooks/use-school-day';
 import { useTodayIso } from '@/hooks/use-today-iso';
 import { loadStateFor } from '@/lib/load-state';
 import { formatUpdatedAgo } from '@/lib/school-data';
+
+export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ui/crash-screen';
 
 const MINIMUM_REFRESH_SPINNER_MS = 800;
 const PREDICTED_DAY_LETTER = 'A';
@@ -49,6 +52,8 @@ function parseLocalDate(dateString: string): Date {
 }
 
 export default function CalendarScreen() {
+  useForcedCrash('calendar');
+
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
   const radius = Radii[actualTheme];

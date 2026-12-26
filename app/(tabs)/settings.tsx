@@ -21,8 +21,13 @@ import {
 } from '@/constants/theme';
 import { useReminders } from '@/contexts/reminders-context';
 import { useTheme } from '@/contexts/theme-context';
+import { useForcedCrash } from '@/hooks/use-forced-crash';
+
+export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ui/crash-screen';
 
 export default function SettingsPage() {
+  useForcedCrash('settings');
+
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
   const radius = Radii[actualTheme];

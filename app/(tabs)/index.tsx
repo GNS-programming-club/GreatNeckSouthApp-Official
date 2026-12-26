@@ -16,6 +16,7 @@ import { Colors, FontWeight, Spacing, Type } from '@/constants/theme';
 import { useSchoolData } from '@/contexts/school-data-context';
 import { useTheme } from '@/contexts/theme-context';
 import { useClockVersion } from '@/hooks/use-clock-version';
+import { useForcedCrash } from '@/hooks/use-forced-crash';
 import { useNextOpenSchoolDay, useSchoolDay } from '@/hooks/use-school-day';
 import { useTodayIso } from '@/hooks/use-today-iso';
 import { useTodayLunch } from '@/hooks/use-today-lunch';
@@ -25,11 +26,15 @@ import { greetingFor } from '@/lib/greeting';
 import { loadStateFor } from '@/lib/load-state';
 import { HOME_LUNCH_ROWS, LUNCH_SAMPLES, sampleRows } from '@/lib/skeleton-rows';
 
+export { HomeErrorBoundary as ErrorBoundary } from '@/components/ui/crash-screen';
+
 const MINIMUM_REFRESH_SPINNER_MS = 800;
 const PREDICTED_DAY_LETTER = 'A';
 const LUNCH_LINE_LIMIT = 3;
 
 export default function HomeScreen() {
+  useForcedCrash('home');
+
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
   const styles = useMemo(() => createStyles(colors), [colors]);

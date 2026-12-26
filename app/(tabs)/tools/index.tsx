@@ -7,8 +7,11 @@ import Screen from '@/components/ui/screen';
 import Stagger from '@/components/ui/stagger';
 import { Colors, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/contexts/theme-context';
+import { useForcedCrash } from '@/hooks/use-forced-crash';
 
 export default function ToolsPage() {
+  useForcedCrash('tools');
+
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
   const styles = useMemo(() => createStyles(colors), [colors]);

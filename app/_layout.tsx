@@ -18,6 +18,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+export { AppErrorBoundary as ErrorBoundary } from '@/components/ui/crash-screen';
+
 export const unstable_settings = {
   anchor: '(tabs)',
 };

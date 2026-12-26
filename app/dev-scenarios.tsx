@@ -17,6 +17,7 @@ import { useTheme } from '@/contexts/theme-context';
 import { useClockVersion } from '@/hooks/use-clock-version';
 import { parseClockToSeconds } from '@/hooks/use-live-period';
 import { appClock } from '@/lib/clock';
+import { appCrashOverride, type CrashableScreen } from '@/lib/crash-override';
 import { appDataOverride, type ForcedDataMode } from '@/lib/data-override';
 import { toIsoDate } from '@/lib/day-letters';
 import {
@@ -37,6 +38,19 @@ const SPEED_OPTIONS: SegmentOption<SpeedValue>[] = [
   { value: '1', label: '1×' },
   { value: '10', label: '10×' },
   { value: '60', label: '60×' },
+];
+
+type CrashTarget = {
+  screen: Exclude<CrashableScreen, 'none'>;
+  title: string;
+  route: '/' | '/calendar' | '/settings' | '/tools';
+};
+
+const CRASH_TARGETS: CrashTarget[] = [
+  { screen: 'home', title: 'Crash Home', route: '/' },
+  { screen: 'calendar', title: 'Crash Calendar', route: '/calendar' },
+  { screen: 'settings', title: 'Crash Settings', route: '/settings' },
+  { screen: 'tools', title: 'Crash Tools', route: '/tools' },
 ];
 
 const DATA_MODE_OPTIONS: SegmentOption<ForcedDataMode>[] = [
@@ -127,6 +141,11 @@ export default function DevScenarios() {
     appClock.clear();
     appDataOverride.set('schoolData', 'normal');
     appDataOverride.set('lunch', 'normal');
+  };
+
+  const crashScreen = (target: CrashTarget) => {
+    appCrashOverride.set(target.screen);
+    router.navigate(target.route);
   };
 
   const replayFirstLaunch = async () => {
@@ -220,6 +239,22 @@ export default function DevScenarios() {
               styles={styles}
               colors={colors}
             />
+          </View>
+        </Section>
+
+        <Section title="Crash a screen">
+          <View style={styles.list}>
+            {CRASH_TARGETS.map((target) => (
+              <ActionRow
+                key={target.screen}
+                icon="alert-triangle"
+                title={target.title}
+                subtitle="Opens it and breaks it once, to show the crash screen."
+                onPress={() => crashScreen(target)}
+                styles={styles}
+                colors={colors}
+              />
+            ))}
           </View>
         </Section>
 
