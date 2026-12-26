@@ -7,7 +7,7 @@ import DayAgenda from '@/components/calendar/day-agenda';
 import MonthCalendar from '@/components/calendar/month-calendar';
 import { useMonthMenu } from '@/components/calendar/use-month-menu';
 import Screen from '@/components/ui/screen';
-import SkeletonText, { ReservedSpace } from '@/components/ui/skeleton-text';
+import SkeletonText from '@/components/ui/skeleton-text';
 import Stagger from '@/components/ui/stagger';
 import {
   Colors,
@@ -25,7 +25,7 @@ import { useForcedCrash } from '@/hooks/use-forced-crash';
 import { useSchoolDay } from '@/hooks/use-school-day';
 import { useTodayIso } from '@/hooks/use-today-iso';
 import { loadStateFor } from '@/lib/load-state';
-import { formatUpdatedAgo } from '@/lib/school-data';
+import { lastCheckedNotice } from '@/lib/school-data';
 
 export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ui/crash-screen';
 
@@ -113,6 +113,7 @@ export default function CalendarScreen() {
   const {
     calendar,
     dayLetters,
+    checkedAt,
     status,
     isRefreshing: isSchoolDataRefreshing,
     refresh,
@@ -136,8 +137,7 @@ export default function CalendarScreen() {
   const isDayLetterLoading =
     todayStatus.kind === 'unknown' &&
     loadStateFor(dayLetters !== null, status, isSchoolDataRefreshing) === 'loading';
-  const isCalendarLoading =
-    loadStateFor(calendar !== null, status, isSchoolDataRefreshing) === 'loading';
+  const calendarNotice = calendar ? lastCheckedNotice(checkedAt.calendar, new Date()) : null;
   const heroLetter =
     todayStatus.kind === 'school'
       ? todayStatus.letter
@@ -195,15 +195,7 @@ export default function CalendarScreen() {
           onRetryMenu={reloadMenu}
         />
 
-        {calendar ? (
-          <Text style={styles.updatedText}>
-            {formatUpdatedAgo(calendar.generatedAt, new Date())}
-          </Text>
-        ) : isCalendarLoading ? (
-          <ReservedSpace>
-            <Text style={styles.updatedText}>Updated just now</Text>
-          </ReservedSpace>
-        ) : null}
+        {calendarNotice ? <Text style={styles.updatedText}>{calendarNotice}</Text> : null}
       </Stagger>
     </Screen>
   );

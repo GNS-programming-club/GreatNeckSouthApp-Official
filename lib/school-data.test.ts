@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import {
   eventsOnDate,
   formatEventTime,
-  formatUpdatedAgo,
   holidaysOnDate,
   isForHighSchool,
+  lastCheckedNotice,
   nextEventAfter,
   parseAnnouncementsFile,
   parseCalendarFile,
@@ -281,13 +281,50 @@ test('finds the next visible event after a date', () => {
   assert.equal(nextEventAfter([today, younger, later], '2030-09-03'), later);
 });
 
-test('describes how long ago the data was updated', () => {
-  const now = new Date('2030-09-03T12:00:00Z');
-  assert.equal(formatUpdatedAgo('2030-09-03T11:59:40Z', now), 'Updated just now');
-  assert.equal(formatUpdatedAgo('2030-09-03T11:55:00Z', now), 'Updated 5 min ago');
-  assert.equal(formatUpdatedAgo('2030-09-03T09:00:00Z', now), 'Updated 3 h ago');
-  assert.equal(formatUpdatedAgo('2030-09-02T12:00:00Z', now), 'Updated 1 day ago');
-  assert.equal(formatUpdatedAgo('2030-09-01T12:00:00Z', now), 'Updated 2 days ago');
+test('says nothing when the data was checked under three hours ago', () => {
+  const checkedAt = new Date(2030, 8, 3, 9, 1).getTime();
+
+  assert.equal(lastCheckedNotice(checkedAt, new Date(2030, 8, 3, 12, 0)), null);
+});
+
+test('says nothing when the data has never been checked', () => {
+  assert.equal(lastCheckedNotice(null, new Date(2030, 8, 3, 12, 0)), null);
+});
+
+test('gives the time when the last check was earlier today', () => {
+  const checkedAt = new Date(2030, 8, 3, 9, 0).getTime();
+
+  assert.equal(
+    lastCheckedNotice(checkedAt, new Date(2030, 8, 3, 12, 0)),
+    'Last checked today at 9:00 AM'
+  );
+});
+
+test('says yesterday when the last check was the day before', () => {
+  const checkedAt = new Date(2030, 8, 2, 21, 40).getTime();
+
+  assert.equal(
+    lastCheckedNotice(checkedAt, new Date(2030, 8, 3, 7, 30)),
+    'Last checked yesterday at 9:40 PM'
+  );
+});
+
+test('gives the date when the last check was days ago', () => {
+  const checkedAt = new Date(2030, 7, 28, 0, 5).getTime();
+
+  assert.equal(
+    lastCheckedNotice(checkedAt, new Date(2030, 8, 3, 12, 0)),
+    'Last checked Aug 28 at 12:05 AM'
+  );
+});
+
+test('adds the year when the last check was in another year', () => {
+  const checkedAt = new Date(2029, 11, 20, 15, 30).getTime();
+
+  assert.equal(
+    lastCheckedNotice(checkedAt, new Date(2030, 0, 6, 8, 0)),
+    'Last checked Dec 20, 2029 at 3:30 PM'
+  );
 });
 
 test('labels an event by its start time on a 12-hour clock', () => {

@@ -5,13 +5,13 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import EventRow, { EventRowPlaceholder } from '@/components/calendar/event-row';
 import Card from '@/components/ui/card';
-import SkeletonText, { ReservedSpace, useSkeletonRows } from '@/components/ui/skeleton-text';
+import SkeletonText, { useSkeletonRows } from '@/components/ui/skeleton-text';
 import { Colors, FontWeight, IconSize, Spacing, Type } from '@/constants/theme';
 import { useSchoolData } from '@/contexts/school-data-context';
 import { useTheme } from '@/contexts/theme-context';
 import { fromIsoDate } from '@/lib/day-letters';
 import { loadStateFor } from '@/lib/load-state';
-import { eventsOnDate, formatUpdatedAgo, nextEventAfter } from '@/lib/school-data';
+import { eventsOnDate, lastCheckedNotice, nextEventAfter } from '@/lib/school-data';
 import { EVENT_SAMPLES, HOME_EVENTS_ROWS, sampleRows } from '@/lib/skeleton-rows';
 
 function shortDate(isoDate: string): string {
@@ -27,7 +27,8 @@ export default function EventsCard({ todayIso }: { todayIso: string }) {
   const colors = Colors[actualTheme];
   const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
-  const { calendar, status, isRefreshing, refresh } = useSchoolData();
+  const { calendar, checkedAt, status, isRefreshing, refresh } = useSchoolData();
+  const checkedNotice = calendar ? lastCheckedNotice(checkedAt.calendar, new Date()) : null;
   const loadState = loadStateFor(calendar !== null, status, isRefreshing);
 
   const events = useMemo(() => calendar?.events ?? [], [calendar]);
@@ -98,13 +99,7 @@ export default function EventsCard({ todayIso }: { todayIso: string }) {
         </View>
       ) : null}
 
-      {calendar ? (
-        <Text style={styles.footer}>{formatUpdatedAgo(calendar.generatedAt, new Date())}</Text>
-      ) : loadState === 'loading' ? (
-        <ReservedSpace>
-          <Text style={styles.footer}>Updated just now</Text>
-        </ReservedSpace>
-      ) : null}
+      {checkedNotice ? <Text style={styles.footer}>{checkedNotice}</Text> : null}
     </Card>
   );
 }

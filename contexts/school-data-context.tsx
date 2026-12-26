@@ -35,10 +35,13 @@ type SchoolDataFiles = {
   dayLetters: DayLettersFile | null;
 };
 
+type CheckedTimes = Record<keyof SchoolDataFiles, number | null>;
+
 type SchoolDataValue = {
   calendar: CalendarFile | null;
   announcements: AnnouncementsFile | null;
   dayLetters: DayLetters | null;
+  checkedAt: CheckedTimes;
   status: SchoolDataStatus;
   isRefreshing: boolean;
   refresh: () => Promise<void>;
@@ -57,11 +60,27 @@ const FILE_KEYS = Object.keys(FILES) as FileKey[];
 const FETCH_TIMEOUT_MILLISECONDS = 10_000;
 const MINIMUM_REFRESH_GAP_MILLISECONDS = 15 * 60 * 1000;
 const EMPTY_FILES: SchoolDataFiles = { calendar: null, announcements: null, dayLetters: null };
+const NEVER_CHECKED: CheckedTimes = { calendar: null, announcements: null, dayLetters: null };
 
 const SchoolDataContext = createContext<SchoolDataValue | undefined>(undefined);
 
 function cacheKey(key: FileKey): string {
   return `schoolData_${key}_v1`;
+}
+
+function checkedAtKey(key: FileKey): string {
+  return `schoolData_${key}_checkedAt`;
+}
+
+async function readCheckedAt(key: FileKey): Promise<number | null> {
+  try {
+    const raw = await AsyncStorage.getItem(checkedAtKey(key));
+    const checkedAt = raw === null ? NaN : Number(raw);
+
+    return Number.isFinite(checkedAt) ? checkedAt : null;
+  } catch {
+    return null;
+  }
 }
 
 async function readCachedFile(key: FileKey): Promise<unknown> {
@@ -90,7 +109,10 @@ async function fetchFile(key: FileKey): Promise<unknown> {
     const parsed = FILES[key].parse(await response.json());
 
     if (parsed) {
-      await AsyncStorage.setItem(cacheKey(key), JSON.stringify(parsed)).catch(() => undefined);
+      await AsyncStorage.multiSet([
+        [cacheKey(key), JSON.stringify(parsed)],
+        [checkedAtKey(key), String(Date.now())],
+      ]).catch(() => undefined);
     }
 
     return parsed;
@@ -103,6 +125,7 @@ async function fetchFile(key: FileKey): Promise<unknown> {
 
 export function SchoolDataProvider({ children }: { children: React.ReactNode }) {
   const [files, setFiles] = useState<SchoolDataFiles>(EMPTY_FILES);
+  const [checkedAt, setCheckedAt] = useState<CheckedTimes>(NEVER_CHECKED);
   const [fetchOutcome, setFetchOutcome] = useState<'pending' | 'complete' | 'partial'>('pending');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const lastSuccessfulRefreshAt = useRef(0);
@@ -146,6 +169,18 @@ export function SchoolDataProvider({ children }: { children: React.ReactNode }) 
 
           return next;
         });
+        setCheckedAt((current) => {
+          const next = { ...current };
+          const fetchedAt = Date.now();
+
+          FILE_KEYS.forEach((key, index) => {
+            if (fetched[index] !== null) {
+              next[key] = fetchedAt;
+            }
+          });
+
+          return next;
+        });
         setFetchOutcome(allFetched ? 'complete' : 'partial');
 
         if (allFetched) {
@@ -183,8 +218,23 @@ export function SchoolDataProvider({ children }: { children: React.ReactNode }) 
 
     isUnmounted.current = false;
 
-    Promise.all(FILE_KEYS.map(readCachedFile)).then((cached) => {
+    Promise.all([
+      Promise.all(FILE_KEYS.map(readCachedFile)),
+      Promise.all(FILE_KEYS.map(readCheckedAt)),
+    ]).then(([cached, cachedCheckedAt]) => {
       if (cancelled) return;
+
+      setCheckedAt((current) => {
+        const next = { ...current };
+
+        FILE_KEYS.forEach((key, index) => {
+          if (next[key] === null) {
+            next[key] = cachedCheckedAt[index];
+          }
+        });
+
+        return next;
+      });
 
       setFiles((current) => {
         const next = { ...current };
@@ -249,6 +299,7 @@ export function SchoolDataProvider({ children }: { children: React.ReactNode }) 
         calendar: null,
         announcements: null,
         dayLetters: null,
+        checkedAt: NEVER_CHECKED,
         status: forcedMode === 'loading' ? 'loading' : 'unavailable',
         isRefreshing,
         refresh,
@@ -259,11 +310,12 @@ export function SchoolDataProvider({ children }: { children: React.ReactNode }) 
       calendar: files.calendar,
       announcements: files.announcements,
       dayLetters: files.dayLetters?.letters ?? null,
+      checkedAt,
       status,
       isRefreshing,
       refresh,
     };
-  }, [forcedMode, files, status, isRefreshing, refresh]);
+  }, [forcedMode, files, checkedAt, status, isRefreshing, refresh]);
 
   return <SchoolDataContext.Provider value={value}>{children}</SchoolDataContext.Provider>;
 }

@@ -178,26 +178,63 @@ export function nextEventAfter(events: CalendarEvent[], isoDate: string): Calend
   );
 }
 
-export function formatUpdatedAgo(generatedAt: string, now: Date): string {
-  const minutes = Math.floor((now.getTime() - Date.parse(generatedAt)) / MILLISECONDS_PER_MINUTE);
+const STALE_AFTER_MILLISECONDS = 3 * 60 * MILLISECONDS_PER_MINUTE;
+const SHORT_MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
-  if (minutes < 1) {
-    return 'Updated just now';
+function isSameLocalDay(first: Date, second: Date): boolean {
+  return (
+    first.getFullYear() === second.getFullYear() &&
+    first.getMonth() === second.getMonth() &&
+    first.getDate() === second.getDate()
+  );
+}
+
+function clockTime(date: Date): string {
+  const hour = date.getHours() % 12 || 12;
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+
+  return `${hour}:${minutes} ${date.getHours() < 12 ? 'AM' : 'PM'}`;
+}
+
+function checkedDay(checked: Date, now: Date): string {
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+
+  if (isSameLocalDay(checked, now)) {
+    return 'today';
   }
 
-  if (minutes < 60) {
-    return `Updated ${minutes} min ago`;
+  if (isSameLocalDay(checked, yesterday)) {
+    return 'yesterday';
   }
 
-  const hours = Math.floor(minutes / 60);
+  const monthDay = `${SHORT_MONTH_NAMES[checked.getMonth()]} ${checked.getDate()}`;
 
-  if (hours < 24) {
-    return `Updated ${hours} h ago`;
+  return checked.getFullYear() === now.getFullYear()
+    ? monthDay
+    : `${monthDay}, ${checked.getFullYear()}`;
+}
+
+export function lastCheckedNotice(checkedAt: number | null, now: Date): string | null {
+  if (checkedAt === null || now.getTime() - checkedAt < STALE_AFTER_MILLISECONDS) {
+    return null;
   }
 
-  const days = Math.floor(hours / 24);
+  const checked = new Date(checkedAt);
 
-  return `Updated ${days} ${days === 1 ? 'day' : 'days'} ago`;
+  return `Last checked ${checkedDay(checked, now)} at ${clockTime(checked)}`;
 }
 
 export function formatEventTime(event: CalendarEvent): string {

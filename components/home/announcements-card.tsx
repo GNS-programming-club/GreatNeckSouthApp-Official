@@ -10,7 +10,7 @@ import { Colors, FontWeight, IconSize, Spacing, Tracking, Type } from '@/constan
 import { useSchoolData } from '@/contexts/school-data-context';
 import { useTheme } from '@/contexts/theme-context';
 import { loadStateFor } from '@/lib/load-state';
-import { formatUpdatedAgo } from '@/lib/school-data';
+import { lastCheckedNotice } from '@/lib/school-data';
 import { ANNOUNCEMENT_ROWS, ANNOUNCEMENT_SAMPLES, sampleRows } from '@/lib/skeleton-rows';
 
 const COLLAPSED_COUNT = 3;
@@ -20,7 +20,10 @@ export default function AnnouncementsCard() {
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { announcements, status, isRefreshing, refresh } = useSchoolData();
+  const { announcements, checkedAt, status, isRefreshing, refresh } = useSchoolData();
+  const checkedNotice = announcements
+    ? lastCheckedNotice(checkedAt.announcements, new Date())
+    : null;
   const [isExpanded, setIsExpanded] = useState(false);
   const loadState = loadStateFor(announcements !== null, status, isRefreshing);
   const toast = useToast();
@@ -118,11 +121,9 @@ export default function AnnouncementsCard() {
         </ReservedSpace>
       ) : null}
 
-      {announcements ? (
+      {announcements && (checkedNotice || deckUrl) ? (
         <View style={styles.footerRow}>
-          <Text style={styles.footer}>
-            {formatUpdatedAgo(announcements.generatedAt, new Date())}
-          </Text>
+          {checkedNotice ? <Text style={styles.footer}>{checkedNotice}</Text> : null}
           {deckUrl ? (
             <TouchableOpacity
               onPress={() =>
@@ -142,7 +143,7 @@ export default function AnnouncementsCard() {
       ) : loadState === 'loading' ? (
         <ReservedSpace>
           <View style={styles.footerRow}>
-            <Text style={styles.footer}>Updated just now</Text>
+            <Text style={styles.toggle}>Open full deck</Text>
           </View>
         </ReservedSpace>
       ) : null}
@@ -219,6 +220,7 @@ const createStyles = (colors: (typeof Colors)['light']) =>
       gap: Spacing.md,
     },
     deckLink: {
+      marginLeft: 'auto',
       flexDirection: 'row',
       alignItems: 'center',
       gap: Spacing.xs,
