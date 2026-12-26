@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Feather from '@expo/vector-icons/Feather';
+import Icon, { type IconName } from '@/components/ui/icon';
 import { Redirect, Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -273,7 +273,7 @@ export default function DevScenarios() {
 }
 
 type ActionRowProps = {
-  icon: keyof typeof Feather.glyphMap;
+  icon: IconName;
   title: string;
   subtitle?: string;
   onPress: () => void;
@@ -284,12 +284,12 @@ type ActionRowProps = {
 function ActionRow({ icon, title, subtitle, onPress, styles, colors }: ActionRowProps) {
   return (
     <Card onPress={onPress} accessibilityLabel={title} style={styles.row}>
-      <Feather name={icon} size={IconSize.md} color={colors.primary} />
+      <Icon name={icon} size={IconSize.md} color={colors.primary} />
       <View style={styles.rowText}>
         <Text style={styles.rowTitle}>{title}</Text>
         {subtitle ? <Text style={styles.rowSubtitle}>{subtitle}</Text> : null}
       </View>
-      <Feather name="chevron-right" size={IconSize.md} color={colors.mutedText} />
+      <Icon name="chevron-right" size={IconSize.md} color={colors.mutedText} />
     </Card>
   );
 }

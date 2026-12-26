@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon, { type IconName } from '@/components/ui/icon';
 import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -15,7 +15,7 @@ const DASH_HEIGHT = 2;
 const RING_SIZE = 8;
 const RING_BORDER = 1.5;
 
-const FEATHER_GLYPHS: Partial<Record<ListMarkerShape, keyof typeof Feather.glyphMap>> = {
+const FEATHER_GLYPHS: Partial<Record<ListMarkerShape, IconName>> = {
   chevron: 'chevron-right',
   plus: 'plus',
   heart: 'heart',
@@ -42,7 +42,7 @@ function MarkerGlyph({ shape, color }: { shape: ListMarkerShape; color: string }
   const featherName = FEATHER_GLYPHS[shape];
 
   if (featherName) {
-    return <Feather name={featherName} size={GLYPH_SIZE} color={color} style={styles.glyph} />;
+    return <Icon name={featherName} size={GLYPH_SIZE} color={color} style={styles.glyph} />;
   }
 
   switch (shape) {

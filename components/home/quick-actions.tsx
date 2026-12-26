@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon, { type IconName } from '@/components/ui/icon';
 import { useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -10,7 +10,7 @@ import { useTheme } from '@/contexts/theme-context';
 
 type QuickAction = {
   label: string;
-  icon: React.ComponentProps<typeof Feather>['name'];
+  icon: IconName;
   path: string;
 };
 
@@ -37,7 +37,7 @@ export function QuickActions() {
             accessibilityLabel={action.label}
             style={styles.tile}
           >
-            <Feather name={action.icon} size={IconSize.xl} color={colors.primary} />
+            <Icon name={action.icon} size={IconSize.xl} color={colors.primary} />
             <Text style={styles.label}>{action.label}</Text>
           </Card>
         ))}

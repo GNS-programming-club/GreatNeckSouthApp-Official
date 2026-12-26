@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon from '@/components/ui/icon';
 import { useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import { LayoutChangeEvent, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -89,7 +89,7 @@ export default function PageHeader({ title, collapse }: PageHeaderProps) {
       accessibilityRole="button"
       accessibilityLabel="Back"
     >
-      <Feather name="chevron-left" size={IconSize.xl} color={colors.text} />
+      <Icon name="chevron-left" size={IconSize.xl} color={colors.text} />
     </TouchableOpacity>
   );
 

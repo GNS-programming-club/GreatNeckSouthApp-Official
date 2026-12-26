@@ -3,7 +3,7 @@ import { Colors, IconSize, Motion, Spacing, ThemeTraits, Type } from '@/constant
 import { surfaceShapeStyle } from '@/components/ui/surface-shape';
 import { tabBarBottomOffset, useTabBar } from '@/contexts/tab-bar-context';
 import { useTheme } from '@/contexts/theme-context';
-import Feather from '@expo/vector-icons/Feather';
+import Icon from '@/components/ui/icon';
 import { BlurView } from 'expo-blur';
 import { PlatformPressable } from 'expo-router/react-navigation';
 import type { BottomTabBarProps } from 'expo-router/tabs';
@@ -63,6 +63,7 @@ export default function TabBar({ state, descriptors, emitter, navigateToTab }: B
 
   return (
     <View
+      accessibilityRole="tabbar"
       onLayout={(event) => setTabBarHeight(event.nativeEvent.layout.height)}
       style={[
         styles.bar,
@@ -189,8 +190,9 @@ function TabBarButton({
     <PlatformPressable
       style={styles.importIcon}
       href={buildHref(route.name, route.params)}
+      accessibilityRole="tab"
       accessibilityState={isFocused ? { selected: true } : {}}
-      accessibilityLabel={options.tabBarAccessibilityLabel}
+      accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
       testID={options.tabBarButtonTestID}
       onPress={onPress}
       onLongPress={onLongPress}
@@ -208,13 +210,13 @@ function TabBarButton({
 function getIcon(routeName: string, color: string) {
   switch (routeName) {
     case 'index':
-      return <Feather name="home" size={IconSize.lg} color={color} />;
+      return <Icon name="home" size={IconSize.lg} color={color} />;
     case 'calendar':
-      return <Feather name="calendar" size={IconSize.lg} color={color} />;
+      return <Icon name="calendar" size={IconSize.lg} color={color} />;
     case 'tools':
-      return <Feather name="tool" size={IconSize.lg} color={color} />;
+      return <Icon name="tool" size={IconSize.lg} color={color} />;
     case 'settings':
-      return <Feather name="settings" size={IconSize.lg} color={color} />;
+      return <Icon name="settings" size={IconSize.lg} color={color} />;
   }
 }
 const styles = StyleSheet.create({

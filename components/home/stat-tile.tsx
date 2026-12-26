@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon, { type IconName } from '@/components/ui/icon';
 import React, { useMemo } from 'react';
 import { StyleProp, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native';
 
@@ -22,7 +22,7 @@ type StatTileProps = {
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   accent?: string;
-  icon?: React.ComponentProps<typeof Feather>['name'];
+  icon?: IconName;
 };
 
 export default function StatTile({
@@ -45,7 +45,7 @@ export default function StatTile({
   const content = (
     <>
       <View style={styles.labelRow}>
-        {icon ? <Feather name={icon} size={IconSize.md} color={iconColor} /> : null}
+        {icon ? <Icon name={icon} size={IconSize.md} color={iconColor} /> : null}
         <Text style={styles.label}>{label}</Text>
       </View>
       <View style={styles.body}>{children}</View>

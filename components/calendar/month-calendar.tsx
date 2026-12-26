@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 
+import MonthHeader from '@/components/calendar/month-header';
 import Card from '@/components/ui/card';
 import { Colors, Radii, type RadiusScale } from '@/constants/theme';
 import { useTheme } from '@/contexts/theme-context';
@@ -87,6 +88,7 @@ export default function MonthCalendar({
             onMonthChange(month.year, month.month)
           }
           theme={calendarTheme}
+          customHeader={MonthHeader}
           style={styles.calendar}
         />
       </View>

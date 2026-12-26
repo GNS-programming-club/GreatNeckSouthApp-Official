@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon from '@/components/ui/icon';
 import React, { useMemo } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -61,7 +61,7 @@ function ResultRow({
         <Text style={styles.rowLevel}>{entry.level}</Text>
       </View>
       <View style={styles.rowAreaWrap}>
-        <Feather name="map-pin" size={IconSize.sm} color={colors.mutedText} />
+        <Icon name="map-pin" size={IconSize.sm} color={colors.mutedText} />
         <Text style={styles.rowArea} numberOfLines={1}>
           {entry.area}
         </Text>

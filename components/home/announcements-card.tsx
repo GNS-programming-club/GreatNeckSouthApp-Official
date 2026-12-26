@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon from '@/components/ui/icon';
 import React, { useMemo, useState } from 'react';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
@@ -41,7 +41,7 @@ export default function AnnouncementsCard() {
   return (
     <Card style={styles.card}>
       <View style={styles.labelRow}>
-        <Feather name="message-square" size={IconSize.md} color={colors.primary} />
+        <Icon name="message-square" size={IconSize.md} color={colors.primary} />
         <Text style={styles.label}>Announcements</Text>
       </View>
 
@@ -135,7 +135,7 @@ export default function AnnouncementsCard() {
               style={styles.deckLink}
             >
               <Text style={styles.toggle}>Open full deck</Text>
-              <Feather name="external-link" size={IconSize.sm} color={colors.primary} />
+              <Icon name="external-link" size={IconSize.sm} color={colors.primary} />
             </TouchableOpacity>
           ) : null}
         </View>

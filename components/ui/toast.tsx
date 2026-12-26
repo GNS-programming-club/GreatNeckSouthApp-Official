@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon, { type IconName } from '@/components/ui/icon';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
@@ -32,7 +32,7 @@ const EXIT_ANIMATION = FadeOutDown.duration(Motion.duration.quick)
   .easing(easeOut)
   .reduceMotion(ReduceMotion.System);
 
-type FeatherName = React.ComponentProps<typeof Feather>['name'];
+type FeatherName = IconName;
 
 type ToastMessage = {
   id: number;
@@ -96,9 +96,7 @@ function ToastViewport({ toast }: { toast: ToastMessage | null }) {
           accessibilityLiveRegion="polite"
           style={styles.toast}
         >
-          {toast.icon ? (
-            <Feather name={toast.icon} size={IconSize.md} color={colors.primary} />
-          ) : null}
+          {toast.icon ? <Icon name={toast.icon} size={IconSize.md} color={colors.primary} /> : null}
           <Text style={styles.message}>{toast.message}</Text>
         </Animated.View>
       ) : null}

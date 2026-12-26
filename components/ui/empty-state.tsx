@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon, { type IconName } from '@/components/ui/icon';
 import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -13,7 +13,7 @@ import { Colors, IconSize, LineHeight, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/contexts/theme-context';
 
 type EmptyStateProps = {
-  icon: React.ComponentProps<typeof Feather>['name'];
+  icon: IconName;
   title: string;
   message: string;
 };
@@ -47,7 +47,7 @@ export default function EmptyState({ icon, title, message }: EmptyStateProps) {
   return (
     <View style={styles.container} accessible accessibilityLabel={`${title}. ${message}`}>
       <Animated.View style={[styles.iconCircle, iconStyle]}>
-        <Feather name={icon} size={IconSize.xl} color={colors.primary} />
+        <Icon name={icon} size={IconSize.xl} color={colors.primary} />
       </Animated.View>
       <Animated.View style={[styles.textBlock, textStyle]}>
         <Text style={styles.title}>{title}</Text>

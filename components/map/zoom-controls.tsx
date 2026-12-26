@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon, { type IconName } from '@/components/ui/icon';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -16,7 +16,7 @@ type ZoomControlsProps = {
 };
 
 type ZoomButtonProps = {
-  icon: React.ComponentProps<typeof Feather>['name'];
+  icon: IconName;
   label: string;
   disabled: boolean;
   position: 'first' | 'middle' | 'last';
@@ -44,7 +44,7 @@ function ZoomButton({ icon, label, disabled, position, onPress }: ZoomButtonProp
         disabled ? styles.buttonDisabled : null,
       ]}
     >
-      <Feather name={icon} size={IconSize.md} color={colors.text} />
+      <Icon name={icon} size={IconSize.md} color={colors.text} />
     </Pressable>
   );
 }

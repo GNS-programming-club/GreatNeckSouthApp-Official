@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon from '@/components/ui/icon';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -105,7 +105,7 @@ const SchedulePage = () => {
 
         {isSchoolToday ? null : (
           <Card elevation="flat" style={styles.dayBanner}>
-            <Feather
+            <Icon
               name={schoolDay.kind === 'no-school' ? 'sun' : 'help-circle'}
               size={IconSize.md}
               color={colors.primary}

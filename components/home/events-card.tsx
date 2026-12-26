@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon from '@/components/ui/icon';
 import { useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -48,7 +48,7 @@ export default function EventsCard({ todayIso }: { todayIso: string }) {
       onPress={() => router.push({ pathname: '/calendar', params: { date: todayIso } })}
     >
       <View style={styles.labelRow}>
-        <Feather name="flag" size={IconSize.md} color={colors.primary} />
+        <Icon name="flag" size={IconSize.md} color={colors.primary} />
         <Text style={styles.label}>Today&apos;s events</Text>
       </View>
 

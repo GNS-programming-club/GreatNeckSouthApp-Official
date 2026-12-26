@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon from '@/components/ui/icon';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
@@ -34,7 +34,7 @@ export default function SearchBar({
   return (
     <View style={styles.wrap}>
       <View style={styles.field}>
-        <Feather name="search" size={IconSize.md} color={colors.mutedText} />
+        <Icon name="search" size={IconSize.md} color={colors.mutedText} />
         <TextInput
           style={styles.input}
           value={value}
@@ -45,8 +45,13 @@ export default function SearchBar({
           returnKeyType="search"
         />
         {value.length > 0 ? (
-          <TouchableOpacity onPress={() => onChangeText('')} hitSlop={10}>
-            <Feather name="x" size={IconSize.md} color={colors.mutedText} />
+          <TouchableOpacity
+            onPress={() => onChangeText('')}
+            accessibilityRole="button"
+            accessibilityLabel="Clear search"
+            hitSlop={10}
+          >
+            <Icon name="x" size={IconSize.md} color={colors.mutedText} />
           </TouchableOpacity>
         ) : null}
       </View>

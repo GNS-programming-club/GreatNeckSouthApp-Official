@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon, { type IconName } from '@/components/ui/icon';
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -6,7 +6,7 @@ import { Colors, IconSize, Radii, type RadiusScale, Spacing } from '@/constants/
 import { useTheme } from '@/contexts/theme-context';
 
 type IconBadgeProps = {
-  icon: React.ComponentProps<typeof Feather>['name'];
+  icon: IconName;
 };
 
 export default function IconBadge({ icon }: IconBadgeProps) {
@@ -17,7 +17,7 @@ export default function IconBadge({ icon }: IconBadgeProps) {
 
   return (
     <View style={styles.badge}>
-      <Feather name={icon} size={IconSize.lg} color={colors.primary} />
+      <Icon name={icon} size={IconSize.lg} color={colors.primary} />
     </View>
   );
 }

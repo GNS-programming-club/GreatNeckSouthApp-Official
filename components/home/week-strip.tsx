@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon from '@/components/ui/icon';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -21,6 +21,7 @@ import { useTodayIso } from '@/hooks/use-today-iso';
 import { dayStatusFor, fromIsoDate, toIsoDate, weekDates } from '@/lib/day-letters';
 import { loadStateFor } from '@/lib/load-state';
 import { resolveSchoolDay } from '@/lib/school-day';
+import { weekDayLabel } from '@/lib/week-day-label';
 
 type SchoolData = ReturnType<typeof useSchoolData>;
 
@@ -88,20 +89,24 @@ export function WeekStrip() {
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => setWeekOffset((value) => value - 1)}
+          accessibilityRole="button"
+          accessibilityLabel="Previous week"
           hitSlop={10}
           style={styles.navButton}
         >
-          <Feather name="chevron-left" size={IconSize.md} color={colors.mutedText} />
+          <Icon name="chevron-left" size={IconSize.md} color={colors.mutedText} />
         </TouchableOpacity>
 
         <Text style={styles.monthLabel}>{monthLabel}</Text>
 
         <TouchableOpacity
           onPress={() => setWeekOffset((value) => value + 1)}
+          accessibilityRole="button"
+          accessibilityLabel="Next week"
           hitSlop={10}
           style={styles.navButton}
         >
-          <Feather name="chevron-right" size={IconSize.md} color={colors.mutedText} />
+          <Icon name="chevron-right" size={IconSize.md} color={colors.mutedText} />
         </TouchableOpacity>
       </View>
 
@@ -115,6 +120,18 @@ export function WeekStrip() {
               key={day.toISOString()}
               style={styles.day}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={weekDayLabel({
+                dateLabel: day.toLocaleDateString(undefined, {
+                  weekday: 'long',
+                  month: 'long',
+                  day: 'numeric',
+                }),
+                letter,
+                isToday: todayMarked,
+                isLoading: isLettersLoading,
+              })}
+              accessibilityHint="Opens this day in the calendar"
               onPress={() =>
                 router.push({ pathname: '/calendar', params: { date: toIsoDate(day) } })
               }

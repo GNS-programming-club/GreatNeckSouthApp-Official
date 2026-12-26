@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon from '@/components/ui/icon';
 import React, { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -229,7 +229,7 @@ function FilterBar({
         paddingVertical: Spacing.sm,
       }}
     >
-      <Feather
+      <Icon
         name="sliders"
         size={IconSize.sm}
         color={activeCount > 0 ? colors.primaryText : colors.mutedText}

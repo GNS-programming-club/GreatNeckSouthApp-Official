@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon from '@/components/ui/icon';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -163,7 +163,7 @@ export default function FindARoomScreen() {
             accessibilityLabel="Back"
             style={({ pressed }) => [styles.backButton, pressed ? styles.backButtonPressed : null]}
           >
-            <Feather name="chevron-left" size={IconSize.xl} color={colors.text} />
+            <Icon name="chevron-left" size={IconSize.xl} color={colors.text} />
           </Pressable>
           <View style={styles.search}>
             <SearchBar

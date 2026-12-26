@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon, { type IconName } from '@/components/ui/icon';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -109,7 +109,7 @@ export default function SettingsPage() {
                   <Text style={styles.rowTitle}>Test Scenarios</Text>
                   <Text style={styles.rowSubtitle}>Fake the time, replay first launch</Text>
                 </View>
-                <Feather name="chevron-right" size={IconSize.md} color={colors.mutedText} />
+                <Icon name="chevron-right" size={IconSize.md} color={colors.mutedText} />
               </TouchableOpacity>
             </View>
           </View>
@@ -120,7 +120,7 @@ export default function SettingsPage() {
 }
 
 type SectionHeadingProps = {
-  icon: keyof typeof Feather.glyphMap;
+  icon: IconName;
   title: string;
   colors: typeof Colors.light;
   styles: ReturnType<typeof createStyles>;
@@ -130,7 +130,7 @@ function SectionHeading({ icon, title, colors, styles }: SectionHeadingProps) {
   return (
     <View style={styles.sectionHeader}>
       <View style={styles.sectionIcon}>
-        <Feather name={icon} size={IconSize.md} color={colors.primary} />
+        <Icon name={icon} size={IconSize.md} color={colors.primary} />
       </View>
       <Text style={styles.sectionTitle}>{title}</Text>
     </View>

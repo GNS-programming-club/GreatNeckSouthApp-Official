@@ -1,4 +1,4 @@
-import type Feather from '@expo/vector-icons/Feather';
+import type { IconName } from '@/components/ui/icon';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -13,7 +13,7 @@ type FeaturesPageProps = {
 };
 
 type Feature = {
-  icon: React.ComponentProps<typeof Feather>['name'];
+  icon: IconName;
   title: string;
   description: string;
 };

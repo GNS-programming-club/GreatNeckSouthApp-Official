@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+import Icon, { type IconName } from '@/components/ui/icon';
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -7,7 +7,7 @@ import { Colors, IconSize, Radii, type RadiusScale, Spacing, Type } from '@/cons
 import { useTheme } from '@/contexts/theme-context';
 
 type ToolTileProps = {
-  icon: keyof typeof Feather.glyphMap;
+  icon: IconName;
   label: string;
   meta?: string;
   onPress: () => void;
@@ -23,7 +23,7 @@ export default function ToolTile({ icon, label, meta, onPress, full = false }: T
   return (
     <Card onPress={onPress} style={[styles.tile, full ? styles.full : styles.half]}>
       <View style={styles.iconWrap}>
-        <Feather name={icon} size={IconSize.xl} color={colors.primary} />
+        <Icon name={icon} size={IconSize.xl} color={colors.primary} />
       </View>
       <View style={styles.textWrap}>
         <Text style={styles.label}>{label}</Text>
