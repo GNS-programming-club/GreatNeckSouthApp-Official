@@ -41,6 +41,7 @@ const DetailSheet = forwardRef<DetailSheetHandle, DetailSheetProps>(({ children 
   return (
     <BottomSheetModal
       ref={modalRef}
+      accessible={false}
       enableDynamicSizing
       maxDynamicContentSize={windowHeight * MAX_SHEET_HEIGHT_RATIO}
       backdropComponent={renderBackdrop}
