@@ -1,15 +1,6 @@
 {
-  "generatedAt": "2026-12-25T10:47:59.130Z",
+  "generatedAt": "2026-12-29T12:46:49.481Z",
   "events": [
-    {
-      "id": "32e16dc7-bde3-5096-a01b-0b3bb3274d3c",
-      "title": "First Day of Winter",
-      "source": "holiday",
-      "location": null,
-      "allDay": true,
-      "start": "2026-12-21",
-      "end": "2026-12-21"
-    },
     {
       "id": "a41a14af-2120-50d5-ac4b-8023ec672c57",
       "title": "Research Round Tables",
