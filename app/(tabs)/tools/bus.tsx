@@ -8,7 +8,10 @@ import EmptyState from '@/components/ui/empty-state';
 import PageHeader, { PageLargeTitle, useHeaderCollapse } from '@/components/tools/page-header';
 import Pill from '@/components/ui/pill';
 import Section from '@/components/ui/section';
-import DetailSheet, { type DetailSheetHandle } from '@/components/tools/detail-sheet';
+import DetailSheet, {
+  type DetailSheetHandle,
+  useDetailSheetTitleRef,
+} from '@/components/tools/detail-sheet';
 import SearchBar from '@/components/tools/search-bar';
 import { Colors, FontWeight, Spacing, Tracking, Type } from '@/constants/theme';
 import { useTabBarClearance } from '@/contexts/tab-bar-context';
@@ -78,10 +81,13 @@ function StopsBody({ route }: { route: BusRoute }) {
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const titleRef = useDetailSheetTitleRef();
 
   return (
     <View style={styles.sheetBody}>
-      <Text style={styles.sheetTitle}>{route.title}</Text>
+      <Text ref={titleRef} accessibilityRole="header" style={styles.sheetTitle}>
+        {route.title}
+      </Text>
       <View style={styles.sheetMetaRow}>
         <Text style={styles.sheetMeta}>{route.vehicle}</Text>
         <View style={styles.sheetMetaDivider} />

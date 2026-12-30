@@ -5,7 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Card from '@/components/ui/card';
 import PageHeader, { useHeaderCollapse } from '@/components/tools/page-header';
 import Section from '@/components/ui/section';
-import DetailSheet, { type DetailSheetHandle } from '@/components/tools/detail-sheet';
+import DetailSheet, {
+  type DetailSheetHandle,
+  useDetailSheetTitleRef,
+} from '@/components/tools/detail-sheet';
 import DirectoryList from '@/components/tools/directory-list';
 import { Colors, FontWeight, Spacing, Type, Radii, type RadiusScale } from '@/constants/theme';
 import { useTheme } from '@/contexts/theme-context';
@@ -46,13 +49,16 @@ function ClubDetailBody({ club }: { club: Club }) {
   const colors = Colors[actualTheme];
   const radius = Radii[actualTheme];
   const styles = useMemo(() => createStyles(colors, radius), [colors, radius]);
+  const titleRef = useDetailSheetTitleRef();
 
   const hasMeeting = club.meetinginfo && club.meetinginfo !== 'Unknown';
   const hasCode = Boolean(club.googleclasscode);
 
   return (
     <View style={styles.detailBody}>
-      <Text style={styles.detailTitle}>{club.title}</Text>
+      <Text ref={titleRef} accessibilityRole="header" style={styles.detailTitle}>
+        {club.title}
+      </Text>
 
       <Section title="About">
         <Text style={styles.bodyText}>{club.description}</Text>

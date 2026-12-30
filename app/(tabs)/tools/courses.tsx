@@ -8,7 +8,10 @@ import PageHeader, { useHeaderCollapse } from '@/components/tools/page-header';
 import Pill from '@/components/ui/pill';
 import SegmentedControl, { type SegmentOption } from '@/components/ui/segmented-control';
 import Section from '@/components/ui/section';
-import DetailSheet, { DetailSheetHandle } from '@/components/tools/detail-sheet';
+import DetailSheet, {
+  type DetailSheetHandle,
+  useDetailSheetTitleRef,
+} from '@/components/tools/detail-sheet';
 import DirectoryList from '@/components/tools/directory-list';
 import {
   Colors,
@@ -127,11 +130,14 @@ function CourseRow({
 
 function CourseDetailBody({ course, colors }: { course: Course; colors: ThemeColors }) {
   const styles = useMemo(() => createCourseStyles(colors), [colors]);
+  const titleRef = useDetailSheetTitleRef();
 
   return (
     <View style={styles.detailBody}>
       <View style={styles.detailHeading}>
-        <Text style={styles.detailTitle}>{course.title}</Text>
+        <Text ref={titleRef} accessibilityRole="header" style={styles.detailTitle}>
+          {course.title}
+        </Text>
         <Text style={styles.code}>{course.code}</Text>
         <View style={[styles.pillRow, styles.detailPillRow]}>
           <Pill label={`${course.credits} credit${course.credits === 1 ? '' : 's'}`} />
