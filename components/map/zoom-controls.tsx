@@ -107,10 +107,12 @@ const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
       justifyContent: 'center',
     },
     firstButton: {
+      borderCurve: 'continuous',
       borderTopLeftRadius: Math.max(radius.md - 1, 0),
       borderTopRightRadius: Math.max(radius.md - 1, 0),
     },
     lastButton: {
+      borderCurve: 'continuous',
       borderBottomLeftRadius: Math.max(radius.md - 1, 0),
       borderBottomRightRadius: Math.max(radius.md - 1, 0),
     },

@@ -1,4 +1,5 @@
 import { composite, contrastRatio, mix, toHex } from './color.ts';
+import { mixOklch, perceptualDistance, toOklch } from './oklch.ts';
 import type { Palette, ThemeDefinition } from './theme-catalog.ts';
 
 export type MeshColors = [string, string, string, string];
@@ -40,8 +41,6 @@ function strongestReadableShare(base: string, palette: Palette, isReadable: Read
   return 0;
 }
 
-const SWATCH_GLOW_SHARE = 0.5;
-
 function canvasEndsOf({ palette, traits }: ThemeDefinition) {
   const solidStops = (traits.backdrop?.gradient?.colors ?? []).map((color) =>
     toHex(composite(color, palette.background))
@@ -54,11 +53,62 @@ function canvasEndsOf({ palette, traits }: ThemeDefinition) {
   };
 }
 
-export function swatchColorsFor(theme: ThemeDefinition): MeshColors {
-  const { base, counterpart } = canvasEndsOf(theme);
-  const accent = theme.palette.primaryFill;
+export type SwatchGradient = { glow: string; deep: string };
 
-  return [base, accent, counterpart, mix(counterpart, accent, SWATCH_GLOW_SHARE)];
+const SWATCH_GRADIENT_STOPS = 13;
+
+function shownColorsOf({ palette, traits }: ThemeDefinition) {
+  const solid = (color: string) => toHex(composite(color, palette.background));
+
+  return [
+    palette.background,
+    palette.surface,
+    palette.surfaceAlt,
+    palette.primary,
+    palette.primaryFill,
+    ...(traits.backdrop?.gradient?.colors ?? []),
+    ...(traits.metalRim ?? []),
+  ].map(solid);
+}
+
+function farthestFrom(candidates: string[], anchors: string[]) {
+  const nearestAnchorDistance = (color: string) =>
+    Math.min(...anchors.map((anchor) => perceptualDistance(color, anchor)));
+
+  return candidates.reduce((farthest, color) =>
+    nearestAnchorDistance(color) > nearestAnchorDistance(farthest) ? color : farthest
+  );
+}
+
+export function swatchGradientFor(theme: ThemeDefinition): SwatchGradient {
+  const { palette, traits } = theme;
+  const accent = traits.isDark ? palette.primary : palette.primaryFill;
+  const shownColors = shownColorsOf(theme);
+  const partner = farthestFrom(shownColors, [accent]);
+  const [glow, deep] =
+    toOklch(accent).lightness >= toOklch(partner).lightness ? [accent, partner] : [partner, accent];
+  return { glow, deep };
+}
+
+export type SmoothGradient = { colors: string[]; positions: number[] };
+
+function easeInOut(progress: number) {
+  return progress * progress * (3 - 2 * progress);
+}
+
+export function easedGradientOf(...anchors: string[]): SmoothGradient {
+  const positions = Array.from(
+    { length: SWATCH_GRADIENT_STOPS },
+    (_, index) => index / (SWATCH_GRADIENT_STOPS - 1)
+  );
+  const colors = positions.map((position) => {
+    const reach = easeInOut(position) * (anchors.length - 1);
+    const segment = Math.min(Math.floor(reach), anchors.length - 2);
+
+    return mixOklch(anchors[segment], anchors[segment + 1], reach - segment);
+  });
+
+  return { colors, positions };
 }
 
 function softMeshColors(theme: ThemeDefinition, isReadable: ReadabilityCheck): MeshColors {
@@ -77,4 +127,8 @@ function softMeshColors(theme: ThemeDefinition, isReadable: ReadabilityCheck): M
 
 export function meshColorsFor(theme: ThemeDefinition): MeshColors {
   return softMeshColors(theme, isReadableOnScreen);
+}
+
+export function swatchRingColor(palette: Palette, isApplied: boolean) {
+  return isApplied ? palette.primary : palette.mutedText;
 }

@@ -20,3 +20,17 @@ export function resolveTheme(
 
   return mode;
 }
+
+const RETIRED_THEME_REPLACEMENTS: Readonly<Record<string, ResolvedTheme>> = { ember: 'dark' };
+
+export function parseStoredThemeMode(value: unknown): ThemeMode {
+  if (isThemeMode(value)) {
+    return value;
+  }
+
+  if (typeof value === 'string' && Object.hasOwn(RETIRED_THEME_REPLACEMENTS, value)) {
+    return RETIRED_THEME_REPLACEMENTS[value];
+  }
+
+  return 'auto';
+}

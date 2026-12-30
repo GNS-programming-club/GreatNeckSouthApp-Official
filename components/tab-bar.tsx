@@ -3,12 +3,14 @@ import { Colors, IconSize, Motion, Spacing, ThemeTraits, Type } from '@/constant
 import { surfaceShapeStyle } from '@/components/ui/surface-shape';
 import { tabBarBottomOffset, useTabBar } from '@/contexts/tab-bar-context';
 import { useTheme } from '@/contexts/theme-context';
+import { useReduceTransparency } from '@/hooks/use-reduce-transparency';
+import { tabBarBlurFill } from '@/lib/theme-catalog';
 import Icon from '@/components/ui/icon';
 import { BlurView } from 'expo-blur';
 import { PlatformPressable } from 'expo-router/react-navigation';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
   interpolate,
   interpolateColor,
@@ -22,37 +24,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const GLASS_BLUR_INTENSITY = 40;
 const BAR_PADDING = Spacing.sm;
 
-function tabBarRadii(shapeRadius: number) {
-  const barRadius = shapeRadius === 0 ? 0 : shapeRadius + BAR_PADDING;
+function tabBarRadii(shape: { radius: number; borderWidth: number }) {
+  const barRadius = shape.radius === 0 ? 0 : shape.radius + BAR_PADDING;
+  const glassRadius = Math.max(0, barRadius - shape.borderWidth);
 
-  return { barRadius, pillRadius: Math.max(0, barRadius - BAR_PADDING) };
-}
-
-function useReduceTransparency() {
-  const [isReduceTransparencyEnabled, setReduceTransparencyEnabled] = useState(false);
-
-  useEffect(() => {
-    AccessibilityInfo.isReduceTransparencyEnabled().then(setReduceTransparencyEnabled);
-    const subscription = AccessibilityInfo.addEventListener(
-      'reduceTransparencyChanged',
-      setReduceTransparencyEnabled
-    );
-
-    return () => subscription.remove();
-  }, []);
-
-  return isReduceTransparencyEnabled;
+  return { barRadius, glassRadius, pillRadius: Math.max(0, glassRadius - BAR_PADDING) };
 }
 
 export default function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { isTabBarVisible, setTabBarHeight } = useTabBar();
-  const { actualTheme } = useTheme();
+  const { actualTheme, isTabBarBlurEnabled } = useTheme();
   const colors = Colors[actualTheme];
   const isReduceTransparencyEnabled = useReduceTransparency();
   const traits = ThemeTraits[actualTheme];
-  const glass = isReduceTransparencyEnabled ? null : traits.glass;
-  const { barRadius } = tabBarRadii(traits.shape.radius);
+  const isBlurred = isTabBarBlurEnabled && !isReduceTransparencyEnabled;
+  const { barRadius, glassRadius } = tabBarRadii(traits.shape);
 
   const buildHref = (name: string) => (name === 'index' ? './' : `./${name}`);
   const visibleTabs = new Set(['index', 'calendar', 'tools', 'settings']);
@@ -70,15 +57,15 @@ export default function TabBar({ state, descriptors, emitter, navigateToTab }: B
         surfaceShapeStyle(traits.shape, colors, 'floating', barRadius),
         {
           bottom: tabBarBottomOffset(insets.bottom),
-          backgroundColor: glass ? glass.fill : colors.surface,
+          backgroundColor: isBlurred ? tabBarBlurFill(colors) : colors.surface,
         },
       ]}
     >
-      {glass ? (
-        <View style={[styles.glassClip, { borderRadius: barRadius }]} pointerEvents="none">
+      {isBlurred ? (
+        <View style={[styles.glassClip, { borderRadius: glassRadius }]} pointerEvents="none">
           <BlurView
             intensity={GLASS_BLUR_INTENSITY}
-            tint={glass.tint}
+            tint={traits.isDark ? 'dark' : 'light'}
             style={StyleSheet.absoluteFill}
           />
         </View>
@@ -132,7 +119,7 @@ function TabBarButton({
 }: any) {
   const { actualTheme } = useTheme();
   const colors = Colors[actualTheme];
-  const { pillRadius } = tabBarRadii(ThemeTraits[actualTheme].shape.radius);
+  const { pillRadius } = tabBarRadii(ThemeTraits[actualTheme].shape);
   const scale = useSharedValue(isFocused ? 1 : 0.95);
   const opacity = useSharedValue(isFocused ? 1 : 0);
 

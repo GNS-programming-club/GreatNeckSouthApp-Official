@@ -3,12 +3,22 @@ import React, { createContext, ReactNode, useContext, useEffect, useRef, useStat
 import { useColorScheme as useDeviceColorScheme } from 'react-native';
 
 import { ThemeCrossfade, type ThemeCrossfadeHandle } from '@/components/theme-crossfade';
-import { isThemeMode, resolveTheme, type ResolvedTheme, type ThemeMode } from '@/lib/theme-modes';
+import {
+  parseStoredThemeMode,
+  resolveTheme,
+  type ResolvedTheme,
+  type ThemeMode,
+} from '@/lib/theme-modes';
+
+const THEME_MODE_STORAGE_KEY = 'themeMode';
+const TAB_BAR_BLUR_STORAGE_KEY = 'tabBarBlur';
 
 interface ThemeContextType {
   themeMode: ThemeMode;
   actualTheme: ResolvedTheme;
   setThemeMode: (mode: ThemeMode) => void;
+  isTabBarBlurEnabled: boolean;
+  setTabBarBlurEnabled: (enabled: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -16,17 +26,17 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const deviceColorScheme = useDeviceColorScheme();
   const [themeMode, setThemeModeState] = useState<ThemeMode>('auto');
+  const [isTabBarBlurEnabled, setTabBarBlurEnabledState] = useState(false);
   const [isThemeLoaded, setIsThemeLoaded] = useState(false);
   const crossfadeRef = useRef<ThemeCrossfadeHandle>(null);
 
   const actualTheme: ResolvedTheme = resolveTheme(themeMode, deviceColorScheme);
 
   useEffect(() => {
-    AsyncStorage.getItem('themeMode')
-      .then((savedTheme) => {
-        if (isThemeMode(savedTheme)) {
-          setThemeModeState(savedTheme);
-        }
+    AsyncStorage.multiGet([THEME_MODE_STORAGE_KEY, TAB_BAR_BLUR_STORAGE_KEY])
+      .then(([[, savedTheme], [, savedTabBarBlur]]) => {
+        setThemeModeState(parseStoredThemeMode(savedTheme));
+        setTabBarBlurEnabledState(savedTabBarBlur === 'true');
       })
       .catch(() => undefined)
       .finally(() => setIsThemeLoaded(true));
@@ -42,7 +52,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       applyMode();
     }
 
-    AsyncStorage.setItem('themeMode', mode).catch(() => undefined);
+    AsyncStorage.setItem(THEME_MODE_STORAGE_KEY, mode).catch(() => undefined);
+  };
+
+  const setTabBarBlurEnabled = (enabled: boolean) => {
+    setTabBarBlurEnabledState(enabled);
+    AsyncStorage.setItem(TAB_BAR_BLUR_STORAGE_KEY, String(enabled)).catch(() => undefined);
   };
 
   if (!isThemeLoaded) {
@@ -50,7 +65,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ThemeContext.Provider value={{ themeMode, actualTheme, setThemeMode }}>
+    <ThemeContext.Provider
+      value={{ themeMode, actualTheme, setThemeMode, isTabBarBlurEnabled, setTabBarBlurEnabled }}
+    >
       <ThemeCrossfade ref={crossfadeRef}>{children}</ThemeCrossfade>
     </ThemeContext.Provider>
   );

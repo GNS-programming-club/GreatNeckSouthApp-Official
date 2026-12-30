@@ -2,10 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Icon, { type IconName } from '@/components/ui/icon';
 import { Redirect, Stack, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import PageHeader from '@/components/tools/page-header';
+import PageHeader, { PageLargeTitle, useHeaderCollapse } from '@/components/tools/page-header';
 import Card from '@/components/ui/card';
 import Section from '@/components/ui/section';
 import SegmentedControl, { type SegmentOption } from '@/components/ui/segmented-control';
@@ -121,6 +122,7 @@ export default function DevScenarios() {
   useClockVersion();
   const isOverridden = appClock.isOverridden();
   const dataOverrides = useSyncExternalStore(appDataOverride.subscribe, appDataOverride.get);
+  const collapse = useHeaderCollapse();
 
   if (!DEV_TOOLS_ENABLED) {
     return <Redirect href="/" />;
@@ -156,9 +158,14 @@ export default function DevScenarios() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <Stack.Screen options={{ headerShown: false }} />
-      <PageHeader title="Test Scenarios" />
+      <PageHeader title="Test Scenarios" collapse={collapse} />
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <Animated.ScrollView
+        contentContainerStyle={styles.content}
+        onScroll={collapse.onScroll}
+        scrollEventThrottle={16}
+      >
+        <PageLargeTitle title="Test Scenarios" collapse={collapse} />
         <Card style={styles.statusCard}>
           <Text style={styles.label}>CLOCK</Text>
           <Text style={styles.statusValue}>{clockLabel}</Text>
@@ -267,7 +274,7 @@ export default function DevScenarios() {
             ))}
           </Card>
         </Section>
-      </ScrollView>
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 }
@@ -301,7 +308,7 @@ const createStyles = (colors: typeof Colors.light) =>
       backgroundColor: colors.background,
     },
     content: {
-      padding: Spacing.lg,
+      paddingHorizontal: Spacing.lg,
       gap: Spacing.xl,
       paddingBottom: Spacing.xxl,
     },

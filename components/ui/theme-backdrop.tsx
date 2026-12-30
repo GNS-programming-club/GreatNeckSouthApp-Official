@@ -1,4 +1,4 @@
-import { Canvas, Path, RadialGradient, Rect, Skia } from '@shopify/react-native-skia';
+import { Canvas, RadialGradient, Rect } from '@shopify/react-native-skia';
 import { useIsFocused } from 'expo-router';
 import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -10,20 +10,11 @@ import {
   useSharedValue,
 } from 'react-native-reanimated';
 
-import { ThemeTraits } from '@/constants/theme';
 import { useTheme } from '@/contexts/theme-context';
 import { withAlpha } from '@/lib/color';
-import {
-  type Backdrop,
-  type BackdropPatternKind,
-  THEME_IDS,
-  THEMES,
-  type ThemeId,
-} from '@/lib/theme-catalog';
+import { THEME_IDS, THEMES, type ThemeId } from '@/lib/theme-catalog';
 import { meshColorsFor, type MeshColors } from '@/lib/theme-mesh';
 
-const LINE_WIDTH = 1;
-const DOT_RADIUS = 1;
 const MAXIMUM_FRAMES_PER_SECOND = 30;
 const DRIFT_RADIANS_PER_SECOND = (Math.PI * 2) / 28;
 const DRIFT_SHARE = 0.09;
@@ -48,32 +39,6 @@ const SCREEN_MESH_COLORS = Object.fromEntries(
   THEME_IDS.map((id) => [id, meshColorsFor(THEMES[id])])
 ) as Record<ThemeId, MeshColors>;
 
-function buildPattern(pattern: BackdropPatternKind, spacing: number, { width, height }: Size) {
-  const builder = Skia.PathBuilder.Make();
-
-  if (pattern === 'stripes' || pattern === 'grid') {
-    for (let left = 0; left < width; left += spacing) {
-      builder.addRect(Skia.XYWHRect(left, 0, LINE_WIDTH, height));
-    }
-  }
-
-  if (pattern === 'scanlines' || pattern === 'grid') {
-    for (let top = 0; top < height; top += spacing) {
-      builder.addRect(Skia.XYWHRect(0, top, width, LINE_WIDTH));
-    }
-  }
-
-  if (pattern === 'dots') {
-    for (let top = spacing / 2; top < height; top += spacing) {
-      for (let left = spacing / 2; left < width; left += spacing) {
-        builder.addCircle(left, top, DOT_RADIUS);
-      }
-    }
-  }
-
-  return builder.build();
-}
-
 export default function ScreenBackdrop() {
   const { actualTheme } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -85,7 +50,6 @@ export default function ScreenBackdrop() {
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <MeshBackdrop
         colors={SCREEN_MESH_COLORS[actualTheme]}
-        pattern={ThemeTraits[actualTheme].backdrop?.pattern}
         size={size}
         isAnimated={isFocused && !isReducedMotion}
       />
@@ -97,16 +61,11 @@ type MeshBackdropProps = {
   colors: MeshColors;
   size: Size;
   isAnimated: boolean;
-  pattern?: Backdrop['pattern'];
 };
 
-export function MeshBackdrop({ colors, size, isAnimated, pattern }: MeshBackdropProps) {
+export function MeshBackdrop({ colors, size, isAnimated }: MeshBackdropProps) {
   const elapsedSeconds = useSharedValue(0);
   const millisecondsSinceDraw = useSharedValue(0);
-  const patternPath = useMemo(
-    () => (pattern ? buildPattern(pattern.kind, pattern.spacing, size) : null),
-    [pattern, size]
-  );
 
   const drift = useFrameCallback((frame) => {
     if (frame.timeSincePreviousFrame === null) {
@@ -141,7 +100,6 @@ export function MeshBackdrop({ colors, size, isAnimated, pattern }: MeshBackdrop
           elapsedSeconds={elapsedSeconds}
         />
       ))}
-      {pattern && patternPath ? <Path path={patternPath} color={pattern.color} /> : null}
     </Canvas>
   );
 }

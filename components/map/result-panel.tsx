@@ -18,6 +18,7 @@ import {
 import { useTheme } from '@/contexts/theme-context';
 
 const MAX_LIST_HEIGHT = 216;
+const PANEL_BORDER_WIDTH = 1;
 
 type ResultPanelProps = {
   results: MapEntry[];
@@ -111,7 +112,7 @@ const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
       paddingHorizontal: Spacing.sm,
       borderRadius: radius.xl,
       borderCurve: 'continuous',
-      borderWidth: 1,
+      borderWidth: PANEL_BORDER_WIDTH,
       borderColor: colors.border,
       backgroundColor: colors.surface,
       ...Elevation.floating,
@@ -137,7 +138,7 @@ const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
       gap: Spacing.xxs,
       paddingHorizontal: Spacing.sm,
       paddingVertical: Spacing.sm,
-      borderRadius: radius.sm,
+      borderRadius: Math.max(0, radius.xl - PANEL_BORDER_WIDTH - Spacing.sm),
       borderCurve: 'continuous',
     },
     rowSpotlit: {

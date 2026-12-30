@@ -1,11 +1,12 @@
 import Icon, { type IconName } from '@/components/ui/icon';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 
 import ReminderSwitches, { type ReminderKind } from '@/components/reminder-switches';
 import ThemeDial from '@/components/theme-dial';
 import Screen from '@/components/ui/screen';
+import Section from '@/components/ui/section';
 import Stagger from '@/components/ui/stagger';
 import { useToast } from '@/components/ui/toast';
 import { DEV_TOOLS_ENABLED } from '@/constants/flags';
@@ -22,16 +23,18 @@ import {
 import { useReminders } from '@/contexts/reminders-context';
 import { useTheme } from '@/contexts/theme-context';
 import { useForcedCrash } from '@/hooks/use-forced-crash';
+import { useReduceTransparency } from '@/hooks/use-reduce-transparency';
 
 export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ui/crash-screen';
 
 export default function SettingsPage() {
   useForcedCrash('settings');
 
-  const { actualTheme } = useTheme();
+  const { actualTheme, isTabBarBlurEnabled, setTabBarBlurEnabled } = useTheme();
   const colors = Colors[actualTheme];
   const radius = Radii[actualTheme];
   const styles = useMemo(() => createStyles(colors, radius), [colors, radius]);
+  const isReduceTransparencyEnabled = useReduceTransparency();
   const reminders = useReminders();
   const toast = useToast();
   const router = useRouter();
@@ -69,20 +72,39 @@ export default function SettingsPage() {
   return (
     <Screen header={header}>
       <Stagger>
-        <View style={styles.section}>
-          <SectionHeading icon="moon" title="App Theme" colors={colors} styles={styles} />
+        <Section style={styles.section}>
+          <SectionHeading icon="moon" title="Customization" colors={colors} styles={styles} />
 
           <ThemeDial gutter={Spacing.lg} />
-        </View>
 
-        <View style={styles.section}>
-          <SectionHeading icon="bell" title="Notifications" colors={colors} styles={styles} />
+          <View style={styles.card}>
+            <View style={[styles.row, styles.rowLast]}>
+              <View style={styles.rowLeft}>
+                <Text style={styles.rowTitle}>Blur Tab Bar</Text>
+                <Text style={styles.rowSubtitle}>
+                  {isReduceTransparencyEnabled
+                    ? 'Reduce Transparency is on in your phone settings, so the bar stays solid'
+                    : 'Let the page show softly through the tab bar'}
+                </Text>
+              </View>
+              <Switch
+                value={isTabBarBlurEnabled}
+                onValueChange={setTabBarBlurEnabled}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                accessibilityLabel="Blur tab bar"
+              />
+            </View>
+          </View>
+        </Section>
+
+        <Section style={styles.section}>
+          <SectionHeading icon="bell" title="Reminders" colors={colors} styles={styles} />
 
           <ReminderSwitches onChange={handleReminderChange} />
-        </View>
+        </Section>
 
-        <View style={styles.section}>
-          <SectionHeading icon="heart" title="Acknowledgements" colors={colors} styles={styles} />
+        <Section style={styles.section}>
+          <SectionHeading icon="heart" title="About" colors={colors} styles={styles} />
 
           <View style={styles.card}>
             <View style={[styles.row, styles.rowLast]}>
@@ -92,10 +114,10 @@ export default function SettingsPage() {
               </View>
             </View>
           </View>
-        </View>
+        </Section>
 
         {DEV_TOOLS_ENABLED ? (
-          <View style={styles.section}>
+          <Section style={styles.section}>
             <SectionHeading icon="tool" title="Developer" colors={colors} styles={styles} />
 
             <View style={styles.card}>
@@ -112,7 +134,7 @@ export default function SettingsPage() {
                 <Icon name="chevron-right" size={IconSize.md} color={colors.mutedText} />
               </TouchableOpacity>
             </View>
-          </View>
+          </Section>
         ) : null}
       </Stagger>
     </Screen>
@@ -132,7 +154,9 @@ function SectionHeading({ icon, title, colors, styles }: SectionHeadingProps) {
       <View style={styles.sectionIcon}>
         <Icon name={icon} size={IconSize.md} color={colors.primary} />
       </View>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        {title}
+      </Text>
     </View>
   );
 }

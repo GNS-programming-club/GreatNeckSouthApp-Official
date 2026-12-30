@@ -1,3 +1,4 @@
+import { Canvas, LinearGradient, Path, Rect, Skia, vec } from '@shopify/react-native-skia';
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -15,10 +16,17 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Colors, FontWeight, LineHeight, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/contexts/theme-context';
 import { centeredIndexAt } from '@/lib/dial-index';
+import { litDitherCells } from '@/lib/dither';
 import { tickSelection } from '@/lib/haptics';
-import { MeshBackdrop } from '@/components/ui/theme-backdrop';
 import { THEME_IDS, THEMES, type ThemeId } from '@/lib/theme-catalog';
-import { type MeshColors, swatchColorsFor } from '@/lib/theme-mesh';
+import { drawsPixelIcons } from '@/lib/pixel-icons';
+import {
+  easedGradientOf,
+  type SmoothGradient,
+  type SwatchGradient,
+  swatchGradientFor,
+  swatchRingColor,
+} from '@/lib/theme-mesh';
 import type { ThemeMode } from '@/lib/theme-modes';
 
 type ThemeOption = {
@@ -32,9 +40,19 @@ const THEME_OPTIONS: ThemeOption[] = [
   ...THEME_IDS.map((id) => ({ mode: id, title: THEMES[id].title, subtitle: THEMES[id].subtitle })),
 ];
 
-const SWATCH_COLORS = Object.fromEntries(
-  THEME_IDS.map((id) => [id, swatchColorsFor(THEMES[id])])
-) as Record<ThemeId, MeshColors>;
+const SWATCH_GRADIENTS = Object.fromEntries(
+  THEME_IDS.map((id) => [id, swatchGradientFor(THEMES[id])])
+) as Record<ThemeId, SwatchGradient>;
+
+const AUTO_SWATCH_GRADIENT = easedGradientOf(
+  SWATCH_GRADIENTS.dark.deep,
+  SWATCH_GRADIENTS.light.deep,
+  SWATCH_GRADIENTS.light.glow
+);
+const THEME_SWATCH_GRADIENTS = Object.fromEntries(
+  THEME_IDS.map((id) => [id, easedGradientOf(SWATCH_GRADIENTS[id].deep, SWATCH_GRADIENTS[id].glow)])
+) as Record<ThemeId, SmoothGradient>;
+const DITHER_CELL_SIZE = 4;
 
 const VISIBLE_ITEMS = 4;
 const DIAL_HEIGHT_IN_ITEMS = 1.7;
@@ -136,7 +154,7 @@ export default function ThemeDial({ gutter, isOnWelcomeGlow = false }: ThemeDial
               itemWidth={itemWidth}
               contentOffset={contentOffset}
               isApplied={option.mode === themeMode}
-              ringColor={option.mode === themeMode ? colors.primary : colors.border}
+              ringColor={swatchRingColor(colors, option.mode === themeMode)}
               onPress={() => handleOptionPress(index)}
             />
           ))}
@@ -217,39 +235,61 @@ function DialItem({
 }
 
 function Swatch({ mode, size }: { mode: ThemeMode; size: number }) {
-  if (mode !== 'auto') {
-    return <MeshSwatch colors={SWATCH_COLORS[mode]} size={size} />;
+  if (mode === 'auto') {
+    return <SmoothSwatch gradient={AUTO_SWATCH_GRADIENT} size={size} />;
   }
 
+  if (drawsPixelIcons(mode)) {
+    return <DitheredSwatch gradient={SWATCH_GRADIENTS[mode]} size={size} />;
+  }
+
+  return <SmoothSwatch gradient={THEME_SWATCH_GRADIENTS[mode]} size={size} />;
+}
+
+function SmoothSwatch({ gradient, size }: { gradient: SmoothGradient; size: number }) {
   return (
-    <View style={dialStyles.autoFill}>
-      <MeshSwatch colors={SWATCH_COLORS.light} size={size} />
-      <View style={[dialStyles.darkHalf, { left: size / 2, width: size / 2 }]}>
-        <View style={{ marginLeft: -size / 2, width: size, height: size }}>
-          <MeshSwatch colors={SWATCH_COLORS.dark} size={size} />
-        </View>
-      </View>
-    </View>
+    <Canvas style={{ width: size, height: size }}>
+      <Rect x={0} y={0} width={size} height={size}>
+        <LinearGradient
+          start={vec(0, size)}
+          end={vec(size, 0)}
+          colors={gradient.colors}
+          positions={gradient.positions}
+        />
+      </Rect>
+    </Canvas>
   );
 }
 
-function MeshSwatch({ colors, size }: { colors: MeshColors; size: number }) {
-  const swatchSize = useMemo(() => ({ width: size, height: size }), [size]);
+function DitheredSwatch({ gradient, size }: { gradient: SwatchGradient; size: number }) {
+  const cellsPerSide = Math.ceil(size / DITHER_CELL_SIZE);
+  const litPath = useMemo(() => {
+    const builder = Skia.PathBuilder.Make();
 
-  return <MeshBackdrop colors={colors} size={swatchSize} isAnimated={false} />;
+    litDitherCells(cellsPerSide).forEach((cell) => {
+      builder.addRect(
+        Skia.XYWHRect(
+          cell.column * DITHER_CELL_SIZE,
+          cell.row * DITHER_CELL_SIZE,
+          DITHER_CELL_SIZE,
+          DITHER_CELL_SIZE
+        )
+      );
+    });
+
+    return builder.detach();
+  }, [cellsPerSide]);
+
+  return (
+    <Canvas style={{ width: size, height: size }}>
+      <Rect x={0} y={0} width={size} height={size} color={gradient.deep} />
+      <Path path={litPath} color={gradient.glow} />
+    </Canvas>
+  );
 }
 
 const dialStyles = StyleSheet.create({
   ring: {
-    overflow: 'hidden',
-  },
-  autoFill: {
-    flex: 1,
-  },
-  darkHalf: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
     overflow: 'hidden',
   },
 });

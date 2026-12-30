@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { composite, contrastRatio, mix, toHex } from './color.ts';
-import { THEME_IDS, THEMES, type ThemeDefinition } from './theme-catalog.ts';
-import { meshColorsFor } from './theme-mesh.ts';
+import { tabBarBlurFill, THEME_IDS, THEMES, type ThemeDefinition } from './theme-catalog.ts';
+import { meshColorsFor, swatchRingColor } from './theme-mesh.ts';
 
 const READABLE = 4.5;
 
@@ -78,10 +78,20 @@ for (const id of THEME_IDS) {
     assert.ok(contrastRatio(palette.background, palette.primary) >= READABLE);
   });
 
-  test(`${id}: inactive tab labels are readable on the tab bar`, () => {
-    const barFill = theme.traits.glass?.fill ?? palette.surface;
-    const bars = canvas.map((background) => solid(barFill, background));
+  test(`${id}: inactive tab labels are readable on the solid tab bar`, () => {
+    assert.ok(contrastRatio(palette.mutedText, palette.surface) >= READABLE);
+  });
 
-    assert.ok(worstContrast(palette.mutedText, bars) >= READABLE);
+  test(`${id}: inactive tab labels are readable on the blurred tab bar over the screen and cards`, () => {
+    const blurFill = tabBarBlurFill(palette);
+    const barsOverScreen = canvas.map((background) => solid(blurFill, background));
+    const barsOverCards = cards.map((card) => solid(blurFill, card));
+
+    assert.ok(worstContrast(palette.mutedText, barsOverScreen) >= READABLE);
+    assert.ok(worstContrast(palette.mutedText, barsOverCards) >= READABLE);
+  });
+
+  test(`${id}: a resting theme swatch is outlined at 3:1 against the screen`, () => {
+    assert.ok(worstContrast(swatchRingColor(palette, false), canvas) >= 3);
   });
 }

@@ -30,8 +30,6 @@ export type ListMarkerShape =
   | 'heart'
   | 'star';
 
-export type BackdropPatternKind = 'stripes' | 'scanlines' | 'grid' | 'dots';
-
 export type BackdropGradient = {
   colors: string[];
   positions: number[];
@@ -40,7 +38,6 @@ export type BackdropGradient = {
 
 export type Backdrop = {
   gradient?: BackdropGradient;
-  pattern?: { kind: BackdropPatternKind; color: string; spacing: number };
 };
 
 export type CardStyle = 'soft' | 'bevel';
@@ -52,13 +49,10 @@ export type Shape = {
   bevel?: { highlight: string; shade: string };
 };
 
-export type Glass = { tint: 'light' | 'dark'; fill: string };
-
 export type Traits = {
   isDark: boolean;
   listMarker: ListMarkerShape;
   backdrop: Backdrop | null;
-  glass: Glass | null;
   shape: Shape;
   metalRim?: readonly string[];
 };
@@ -136,7 +130,7 @@ export const THEMES = {
       accentSoft: '#E8EEFF',
       shadow: 'rgba(10,11,13,0.12)',
     },
-    traits: { isDark: false, listMarker: 'dot', backdrop: null, glass: null, shape: SOFT_SHAPE },
+    traits: { isDark: false, listMarker: 'dot', backdrop: null, shape: SOFT_SHAPE },
   },
   dark: {
     title: 'Dark',
@@ -158,41 +152,7 @@ export const THEMES = {
       accentSoft: '#0D1B3A',
       shadow: 'rgba(0,0,0,0.6)',
     },
-    traits: { isDark: true, listMarker: 'dot', backdrop: null, glass: null, shape: SOFT_SHAPE },
-  },
-  ember: {
-    title: 'Ember',
-    subtitle: 'Glowing orange with frosted glass',
-    palette: {
-      text: '#FFF4E6',
-      mutedText: '#D4BBA6',
-      background: '#0E0806',
-      surface: '#1A0F0A',
-      surfaceAlt: '#2D1A11',
-      border: 'rgba(255,170,110,0.16)',
-      primary: '#FF8A33',
-      primaryFill: '#FF7A1A',
-      primaryText: '#1A0B05',
-      onPrimaryMuted: 'rgba(26,11,5,0.78)',
-      onPrimarySoft: 'rgba(255,244,230,0.3)',
-      onPrimaryTrack: 'rgba(26,11,5,0.2)',
-      onPrimaryHairline: 'rgba(26,11,5,0.25)',
-      accentSoft: '#3A1A0A',
-      shadow: 'rgba(0,0,0,0.6)',
-    },
-    traits: {
-      isDark: true,
-      listMarker: 'sparkle',
-      backdrop: {
-        gradient: {
-          colors: ['#050302', '#1A0804', '#6E1E06', '#6C2609', '#5B320E'],
-          positions: [0, 0.45, 0.72, 0.88, 1],
-        },
-        pattern: { kind: 'stripes', color: 'rgba(0,0,0,0.22)', spacing: 4 },
-      },
-      glass: { tint: 'dark', fill: 'rgba(28,16,11,0.72)' },
-      shape: SOFT_SHAPE,
-    },
+    traits: { isDark: true, listMarker: 'dot', backdrop: null, shape: SOFT_SHAPE },
   },
   paper: {
     title: 'Paper Ink',
@@ -211,7 +171,6 @@ export const THEMES = {
       isDark: false,
       listMarker: 'dot',
       backdrop: null,
-      glass: null,
       shape: SOFT_SHAPE,
     },
   },
@@ -232,7 +191,6 @@ export const THEMES = {
       isDark: false,
       listMarker: 'heart',
       backdrop: null,
-      glass: null,
       shape: SOFT_SHAPE,
     },
   },
@@ -253,7 +211,6 @@ export const THEMES = {
       isDark: false,
       listMarker: 'square',
       backdrop: null,
-      glass: null,
       shape: SOFT_SHAPE,
     },
   },
@@ -273,7 +230,6 @@ export const THEMES = {
       isDark: false,
       listMarker: 'diamond',
       backdrop: null,
-      glass: null,
       shape: SOFT_SHAPE,
     },
   },
@@ -293,7 +249,6 @@ export const THEMES = {
       isDark: false,
       listMarker: 'plus',
       backdrop: null,
-      glass: null,
       shape: SOFT_SHAPE,
     },
   },
@@ -313,7 +268,6 @@ export const THEMES = {
       isDark: false,
       listMarker: 'dash',
       backdrop: null,
-      glass: null,
       shape: SOFT_SHAPE,
     },
   },
@@ -333,7 +287,6 @@ export const THEMES = {
       isDark: true,
       listMarker: 'sparkle',
       backdrop: null,
-      glass: null,
       shape: SOFT_SHAPE,
     },
   },
@@ -354,7 +307,6 @@ export const THEMES = {
       isDark: true,
       listMarker: 'square',
       backdrop: null,
-      glass: null,
       shape: SOFT_SHAPE,
     },
   },
@@ -374,13 +326,12 @@ export const THEMES = {
       isDark: true,
       listMarker: 'ring',
       backdrop: null,
-      glass: null,
       shape: SOFT_SHAPE,
     },
   },
   fjord: {
     title: 'Fjord',
-    subtitle: 'Arctic slate behind frosted glass',
+    subtitle: 'Arctic slate and cold northern light',
     palette: buildPalette({
       background: '#2E3440',
       surface: '#393F4F',
@@ -400,7 +351,6 @@ export const THEMES = {
           positions: [0, 0.4, 0.8, 1],
         },
       },
-      glass: { tint: 'dark', fill: 'rgba(46,52,64,0.7)' },
       shape: SOFT_SHAPE,
     },
   },
@@ -426,7 +376,6 @@ export const THEMES = {
           positions: [0, 0.45, 0.8, 1],
         },
       },
-      glass: { tint: 'dark', fill: 'rgba(26,27,38,0.72)' },
       shape: SOFT_SHAPE,
     },
   },
@@ -448,7 +397,6 @@ export const THEMES = {
       isDark: true,
       listMarker: 'ring',
       backdrop: null,
-      glass: null,
       shape: SOFT_SHAPE,
     },
   },
@@ -469,7 +417,6 @@ export const THEMES = {
       isDark: false,
       listMarker: 'square',
       backdrop: null,
-      glass: null,
       shape: {
         radius: 0,
         borderWidth: 2,
@@ -494,7 +441,6 @@ export const THEMES = {
       isDark: true,
       listMarker: 'plus',
       backdrop: null,
-      glass: null,
       shape: SOFT_SHAPE,
     },
   },
@@ -520,7 +466,6 @@ export const THEMES = {
           positions: [0, 0.4, 0.68, 0.86, 1],
         },
       },
-      glass: { tint: 'dark', fill: 'rgba(13,2,33,0.72)' },
       shape: SOFT_SHAPE,
     },
   },
@@ -546,13 +491,12 @@ export const THEMES = {
           positions: [0, 0.35, 0.65, 0.85, 1],
         },
       },
-      glass: { tint: 'dark', fill: 'rgba(27,15,51,0.7)' },
       shape: SOFT_SHAPE,
     },
   },
   aero: {
     title: 'Aero',
-    subtitle: 'Glossy sky glass and fresh grass',
+    subtitle: 'Bright sky blue and fresh grass',
     palette: buildPalette({
       background: '#DFF3FF',
       surface: '#F4FBFF',
@@ -572,7 +516,6 @@ export const THEMES = {
           positions: [0, 0.3, 0.6, 0.85, 1],
         },
       },
-      glass: { tint: 'light', fill: 'rgba(255,255,255,0.5)' },
       shape: SOFT_SHAPE,
     },
   },
@@ -598,7 +541,6 @@ export const THEMES = {
           positions: [0, 0.3, 0.55, 0.78, 1],
         },
       },
-      glass: { tint: 'light', fill: 'rgba(255,255,255,0.55)' },
       shape: SOFT_SHAPE,
     },
   },
@@ -624,7 +566,6 @@ export const THEMES = {
           positions: [0, 0.35, 0.6, 0.82, 1],
         },
       },
-      glass: { tint: 'dark', fill: 'rgba(11,10,15,0.72)' },
       shape: SOFT_SHAPE,
     },
   },
@@ -664,7 +605,6 @@ export const THEMES = {
           radialCenter: { x: 0, y: 0.85 },
         },
       },
-      glass: { tint: 'dark', fill: 'rgba(11,5,9,0.7)' },
       shape: SOFT_SHAPE,
     },
   },
@@ -690,7 +630,6 @@ export const THEMES = {
           positions: [0, 0.35, 0.6, 0.85, 1],
         },
       },
-      glass: { tint: 'dark', fill: 'rgba(20,26,140,0.78)' },
       shape: SOFT_SHAPE,
     },
   },
@@ -714,7 +653,6 @@ export const THEMES = {
       backdrop: {
         gradient: { colors: ['#1A1C20', '#0D0E10', '#09090B'], positions: [0, 0.5, 1] },
       },
-      glass: null,
       shape: SOFT_SHAPE,
       metalRim: ['#3C4148', '#C2CAD2', '#FFFFFF', '#8D959E', '#EEF2F6', '#454B52'],
     },
@@ -724,3 +662,9 @@ export const THEMES = {
 export type ThemeId = keyof typeof THEMES;
 
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[];
+
+const TAB_BAR_BLUR_FILL_OPACITY = 0.72;
+
+export function tabBarBlurFill(palette: Palette) {
+  return withAlpha(palette.surface, TAB_BAR_BLUR_FILL_OPACITY);
+}

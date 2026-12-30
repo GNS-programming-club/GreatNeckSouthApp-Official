@@ -213,7 +213,7 @@ const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
     backButton: {
       width: BACK_BUTTON_SIZE,
       height: BACK_BUTTON_SIZE,
-      borderRadius: BACK_BUTTON_SIZE / 2,
+      borderRadius: radius.custom(BACK_BUTTON_SIZE / 2),
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,
