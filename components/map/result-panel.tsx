@@ -107,7 +107,7 @@ export default function ResultPanel({ results, spotlightId, onSelect }: ResultPa
 const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
   StyleSheet.create({
     panel: {
-      paddingTop: Spacing.md,
+      paddingTop: Spacing.lg,
       paddingBottom: Spacing.sm,
       paddingHorizontal: Spacing.sm,
       borderRadius: radius.xl,
@@ -129,7 +129,8 @@ const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
       ...Type.body,
       color: colors.mutedText,
       paddingHorizontal: Spacing.sm,
-      paddingVertical: Spacing.md,
+      paddingTop: Spacing.md,
+      paddingBottom: Spacing.sm,
     },
     list: {
       maxHeight: MAX_LIST_HEIGHT,

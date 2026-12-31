@@ -49,7 +49,7 @@ export default function SearchBar({
             onPress={() => onChangeText('')}
             accessibilityRole="button"
             accessibilityLabel="Clear search"
-            hitSlop={10}
+            hitSlop={{ top: Spacing.lg, bottom: Spacing.lg, left: Spacing.sm, right: Spacing.xl }}
           >
             <Icon name="x" size={IconSize.md} color={colors.mutedText} />
           </TouchableOpacity>
@@ -93,6 +93,5 @@ const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
       fontSize: Type.caption.fontSize,
       fontWeight: Type.caption.fontWeight,
       letterSpacing: Tracking.uppercase,
-      paddingLeft: Spacing.xs,
     },
   });

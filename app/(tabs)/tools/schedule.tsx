@@ -137,39 +137,41 @@ const SchedulePage = () => {
           </Card>
         )}
 
-        <Stagger>
-          {periods.map((period, index) => {
-            const startSeconds = parseClockToSeconds(period.start);
-            const endSeconds = parseClockToSeconds(period.end);
-            const isValidRange =
-              isSchoolToday &&
-              startSeconds !== null &&
-              endSeconds !== null &&
-              endSeconds > startSeconds;
-            const isActive =
-              isValidRange && nowSecondsET >= startSeconds! && nowSecondsET < endSeconds!;
-            const isCompleted = isValidRange && nowSecondsET >= endSeconds!;
-            const state: PeriodState = isActive ? 'active' : isCompleted ? 'done' : 'upcoming';
-            const progress =
-              isValidRange && isActive
-                ? Math.min(
-                    1,
-                    Math.max(0, (nowSecondsET - startSeconds!) / (endSeconds! - startSeconds!))
-                  )
-                : 0;
-            const minutesLeft =
-              isActive && endSeconds !== null
-                ? Math.max(1, Math.ceil((endSeconds - nowSecondsET) / 60))
-                : 0;
+        <View style={styles.timeline}>
+          <Stagger>
+            {periods.map((period, index) => {
+              const startSeconds = parseClockToSeconds(period.start);
+              const endSeconds = parseClockToSeconds(period.end);
+              const isValidRange =
+                isSchoolToday &&
+                startSeconds !== null &&
+                endSeconds !== null &&
+                endSeconds > startSeconds;
+              const isActive =
+                isValidRange && nowSecondsET >= startSeconds! && nowSecondsET < endSeconds!;
+              const isCompleted = isValidRange && nowSecondsET >= endSeconds!;
+              const state: PeriodState = isActive ? 'active' : isCompleted ? 'done' : 'upcoming';
+              const progress =
+                isValidRange && isActive
+                  ? Math.min(
+                      1,
+                      Math.max(0, (nowSecondsET - startSeconds!) / (endSeconds! - startSeconds!))
+                    )
+                  : 0;
+              const minutesLeft =
+                isActive && endSeconds !== null
+                  ? Math.max(1, Math.ceil((endSeconds - nowSecondsET) / 60))
+                  : 0;
 
-            const isFirst = index === 0;
-            const isLast = index === periods.length - 1;
-            const segColor = state === 'done' ? styles.segDone : styles.segIdle;
+              const isFirst = index === 0;
+              const isLast = index === periods.length - 1;
+              const segColor = state === 'done' ? styles.segDone : styles.segIdle;
 
-            return (
-              <View key={period.id} style={styles.row}>
+              const segAbove = isFirst ? styles.segHidden : segColor;
+              const segBelow = isLast ? styles.segHidden : segColor;
+              const railWithDot = (
                 <View style={styles.rail}>
-                  <View style={[styles.seg, isFirst ? styles.segHidden : segColor]} />
+                  <View style={[styles.seg, segAbove]} />
                   <View
                     style={[
                       styles.dot,
@@ -178,96 +180,122 @@ const SchedulePage = () => {
                       state === 'upcoming' && styles.dotUpcoming,
                     ]}
                   />
-                  <View style={[styles.seg, isLast ? styles.segHidden : segColor]} />
+                  <View style={[styles.seg, segBelow]} />
                 </View>
+              );
 
-                {isActive ? (
-                  <View style={styles.content}>
-                    <View
-                      style={styles.activeCard}
-                      accessible={isLettersLoading}
-                      accessibilityLabel={isLettersLoading ? "Loading today's schedule" : undefined}
-                    >
-                      {isLettersLoading ? (
-                        <SkeletonShape
-                          onAccent
-                          style={styles.activePill}
-                          textStyle={styles.activePillText}
+              return (
+                <View key={period.id}>
+                  {isActive ? (
+                    <View style={styles.row}>
+                      {railWithDot}
+                      <View style={styles.activeContent}>
+                        <View
+                          style={styles.activeCard}
+                          accessible={isLettersLoading}
+                          accessibilityLabel={
+                            isLettersLoading ? "Loading today's schedule" : undefined
+                          }
                         >
-                          NOW
-                        </SkeletonShape>
-                      ) : (
-                        <View style={styles.activePill}>
-                          <Text style={styles.activePillText}>NOW</Text>
+                          {isLettersLoading ? (
+                            <SkeletonShape
+                              onAccent
+                              style={styles.activePill}
+                              textStyle={styles.activePillText}
+                            >
+                              NOW
+                            </SkeletonShape>
+                          ) : (
+                            <View style={styles.activePill}>
+                              <Text style={styles.activePillText}>NOW</Text>
+                            </View>
+                          )}
+
+                          <View style={styles.numeralRow}>
+                            {isLettersLoading ? (
+                              <SkeletonText
+                                onAccent
+                                style={[styles.numeral, styles.numeralDigits]}
+                                sample={String(minutesLeft)}
+                              />
+                            ) : (
+                              <RollingNumber value={minutesLeft} style={styles.numeral} />
+                            )}
+                            <LoadableText
+                              onAccent
+                              isLoading={isLettersLoading}
+                              style={styles.numeralLabel}
+                            >
+                              min left
+                            </LoadableText>
+                          </View>
+
+                          <View style={styles.metaRow}>
+                            <LoadableText
+                              onAccent
+                              isLoading={isLettersLoading}
+                              style={styles.metaName}
+                            >
+                              {period.period}
+                            </LoadableText>
+                            <View style={styles.metaDivider} />
+                            <LoadableText
+                              onAccent
+                              isLoading={isLettersLoading}
+                              style={styles.metaRange}
+                            >
+                              {`${period.start} → ${period.end}`}
+                            </LoadableText>
+                          </View>
+
+                          {isLettersLoading ? (
+                            <SkeletonShape onAccent style={styles.track} />
+                          ) : (
+                            <View style={styles.track}>
+                              <View
+                                style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]}
+                              />
+                            </View>
+                          )}
                         </View>
-                      )}
-
-                      <View style={styles.numeralRow}>
-                        {isLettersLoading ? (
-                          <SkeletonText
-                            onAccent
-                            style={[styles.numeral, styles.numeralDigits]}
-                            sample={String(minutesLeft)}
-                          />
-                        ) : (
-                          <RollingNumber value={minutesLeft} style={styles.numeral} />
-                        )}
-                        <LoadableText
-                          onAccent
-                          isLoading={isLettersLoading}
-                          style={styles.numeralLabel}
-                        >
-                          min left
-                        </LoadableText>
                       </View>
-
-                      <View style={styles.metaRow}>
-                        <LoadableText onAccent isLoading={isLettersLoading} style={styles.metaName}>
-                          {period.period}
-                        </LoadableText>
-                        <View style={styles.metaDivider} />
-                        <LoadableText
-                          onAccent
-                          isLoading={isLettersLoading}
-                          style={styles.metaRange}
-                        >
-                          {`${period.start} → ${period.end}`}
-                        </LoadableText>
+                    </View>
+                  ) : (
+                    <>
+                      <View style={[styles.rail, styles.railAboveItem]}>
+                        <View style={[styles.seg, segAbove]} />
                       </View>
-
-                      {isLettersLoading ? (
-                        <SkeletonShape onAccent style={styles.track} />
-                      ) : (
-                        <View style={styles.track}>
-                          <View
-                            style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]}
-                          />
+                      <View style={styles.row}>
+                        {railWithDot}
+                        <View style={styles.itemHead}>
+                          <Text
+                            style={[styles.itemTime, state === 'done' && styles.itemMuted]}
+                            numberOfLines={1}
+                          >
+                            {period.start}
+                          </Text>
+                          <Text style={[styles.itemName, state === 'done' && styles.itemMuted]}>
+                            {period.period}
+                          </Text>
                         </View>
-                      )}
-                    </View>
-                  </View>
-                ) : (
-                  <View style={styles.content}>
-                    <View style={styles.itemHead}>
-                      <Text
-                        style={[styles.itemTime, state === 'done' && styles.itemMuted]}
-                        numberOfLines={1}
-                      >
-                        {period.start}
-                      </Text>
-                      <Text style={[styles.itemName, state === 'done' && styles.itemMuted]}>
-                        {period.period}
-                      </Text>
-                    </View>
-                    <Text style={styles.itemSub}>
-                      {state === 'done' ? 'Done' : period.duration}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            );
-          })}
-        </Stagger>
+                      </View>
+                      <View style={styles.row}>
+                        <View style={styles.rail}>
+                          <View style={[styles.seg, segBelow]} />
+                        </View>
+                        <View style={styles.itemFooter}>
+                          <Text style={styles.itemSub}>
+                            {state === 'done' ? 'Done' : period.duration}
+                          </Text>
+                        </View>
+                      </View>
+                    </>
+                  )}
+                </View>
+              );
+            })}
+          </Stagger>
+        </View>
       </Animated.ScrollView>
     </SafeAreaView>
   );
@@ -276,6 +304,7 @@ const SchedulePage = () => {
 const NODE_SIZE = 14;
 const RAIL_WIDTH = 26;
 const TIME_WIDTH = 74;
+const ROW_PADDING = Spacing.md + Spacing.sm;
 
 const createStyles = (colors: typeof Colors.light, radius: RadiusScale) =>
   StyleSheet.create({
@@ -337,6 +366,9 @@ const createStyles = (colors: typeof Colors.light, radius: RadiusScale) =>
       fontSize: Type.label.fontSize,
       fontWeight: FontWeight.bold,
     },
+    timeline: {
+      marginVertical: -Spacing.sm,
+    },
     row: {
       flexDirection: 'row',
       columnGap: Spacing.md,
@@ -345,6 +377,9 @@ const createStyles = (colors: typeof Colors.light, radius: RadiusScale) =>
     rail: {
       width: RAIL_WIDTH,
       alignItems: 'center',
+    },
+    railAboveItem: {
+      height: ROW_PADDING,
     },
     seg: {
       width: 2,
@@ -379,11 +414,12 @@ const createStyles = (colors: typeof Colors.light, radius: RadiusScale) =>
       backgroundColor: colors.background,
       borderColor: colors.mutedText,
     },
-    content: {
+    activeContent: {
       flex: 1,
-      paddingVertical: Spacing.md,
+      paddingVertical: ROW_PADDING,
     },
     itemHead: {
+      flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: Spacing.md,
@@ -396,6 +432,10 @@ const createStyles = (colors: typeof Colors.light, radius: RadiusScale) =>
     itemName: {
       ...Type.heading,
       color: colors.text,
+    },
+    itemFooter: {
+      flex: 1,
+      paddingBottom: ROW_PADDING,
     },
     itemSub: {
       ...Type.caption,

@@ -76,7 +76,7 @@ export default function EventsCard({ todayIso }: { todayIso: string }) {
             onPress={retryEvents}
             accessibilityRole="button"
             accessibilityLabel="Try loading school events again"
-            hitSlop={{ top: Spacing.md, bottom: Spacing.md, left: Spacing.sm, right: Spacing.sm }}
+            hitSlop={{ top: Spacing.lg, bottom: Spacing.lg, left: Spacing.sm, right: Spacing.sm }}
             style={styles.retryButton}
           >
             <Text style={styles.retryText}>Try again</Text>
@@ -135,7 +135,6 @@ const createStyles = (colors: (typeof Colors)['light']) =>
     },
     retryButton: {
       alignSelf: 'flex-start',
-      paddingVertical: Spacing.xs,
     },
     retryText: {
       color: colors.primary,

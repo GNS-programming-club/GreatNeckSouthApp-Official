@@ -75,6 +75,7 @@ export default function SegmentedControl<Value extends string>({
           <Pressable
             key={option.value}
             style={styles.segment}
+            hitSlop={{ top: Spacing.sm, bottom: Spacing.sm }}
             onPress={() => {
               if (!isActive) {
                 tickSelection();

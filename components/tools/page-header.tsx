@@ -86,6 +86,7 @@ export default function PageHeader({ title, collapse }: PageHeaderProps) {
       style={styles.backButton}
       onPress={() => router.back()}
       activeOpacity={0.8}
+      hitSlop={Spacing.xs}
       accessibilityRole="button"
       accessibilityLabel="Back"
     >
@@ -191,14 +192,13 @@ const createStyles = (colors: (typeof Colors)['light']) =>
     },
     compactBar: {
       paddingHorizontal: Spacing.lg,
-      paddingTop: Spacing.xl,
-      paddingBottom: Spacing.sm,
+      paddingVertical: Spacing.lg,
       backgroundColor: colors.background,
       zIndex: 1,
     },
     compactTitleWrap: {
       position: 'absolute',
-      top: Spacing.xl,
+      top: Spacing.lg,
       left: Spacing.lg + BACK_BUTTON_SIZE,
       right: Spacing.lg + BACK_BUTTON_SIZE,
       height: BACK_BUTTON_SIZE,

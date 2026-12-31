@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import FeaturesPage from '@/components/welcome/features-page';
 import IntroPage from '@/components/welcome/intro-page';
@@ -37,6 +37,8 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const footerClearance = { paddingBottom: Math.max(insets.bottom, Spacing.xl) };
   const pagerRef = useRef<ScrollViewInstance>(null);
   const { isPermissionDenied } = useReminders();
   const [pageIndex, setPageIndex] = useState(0);
@@ -72,7 +74,7 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
       <WelcomeBackdrop />
       <ScrollView
@@ -93,7 +95,7 @@ export default function WelcomeScreen() {
           statusMessage={step.statusMessage}
         />
       </ScrollView>
-      <View style={styles.footer}>
+      <View style={[styles.footer, footerClearance]}>
         <PageDots pageCount={PAGE_COUNT} activeIndex={pageIndex} />
         <Pressable
           accessibilityRole="button"

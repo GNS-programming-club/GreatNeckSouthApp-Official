@@ -51,11 +51,11 @@ const createStyles = (colors: (typeof Colors)['light']) =>
     grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: Spacing.md,
+      gap: Spacing.lg,
     },
     tile: {
       flexGrow: 1,
-      flexBasis: '48%',
+      flexBasis: '40%',
       minWidth: 140,
       alignItems: 'flex-start',
       gap: Spacing.sm,

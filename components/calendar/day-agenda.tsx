@@ -202,7 +202,7 @@ export default function DayAgenda({
 
       <View style={styles.divider} />
 
-      <View style={styles.group}>
+      <View style={[styles.group, styles.lastGroup]}>
         <Text style={styles.groupLabel}>Holidays</Text>
         {calendarLoadState === 'loading' && holidaysPlaceholder.rows === 0 ? (
           <SkeletonText
@@ -271,6 +271,9 @@ const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
     group: {
       gap: Spacing.sm,
       paddingVertical: Spacing.xs,
+    },
+    lastGroup: {
+      paddingBottom: 0,
     },
     groupLabel: {
       color: colors.mutedText,

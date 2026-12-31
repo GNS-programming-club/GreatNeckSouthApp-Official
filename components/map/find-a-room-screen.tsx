@@ -152,7 +152,7 @@ export default function FindARoomScreen() {
       <View
         style={[
           styles.overlay,
-          { paddingTop: insets.top + Spacing.sm, paddingBottom: bottomSpace },
+          { paddingTop: insets.top + Spacing.md, paddingBottom: bottomSpace },
         ]}
         pointerEvents="box-none"
       >

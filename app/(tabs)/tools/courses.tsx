@@ -68,6 +68,7 @@ function FilterChip({
   return (
     <TouchableOpacity
       onPress={onPress}
+      hitSlop={CHIP_HIT_SLOP}
       style={[
         chipStyles.chip,
         {
@@ -83,6 +84,15 @@ function FilterChip({
     </TouchableOpacity>
   );
 }
+
+const CHIP_ROW_GAP = Spacing.md;
+const CHIP_COLUMN_GAP = Spacing.sm;
+const CHIP_HIT_SLOP = {
+  top: CHIP_ROW_GAP / 2,
+  bottom: CHIP_ROW_GAP / 2,
+  left: CHIP_COLUMN_GAP / 2,
+  right: CHIP_COLUMN_GAP / 2,
+};
 
 const chipStyles = StyleSheet.create({
   chip: {
@@ -222,6 +232,7 @@ function FilterBar({
   return (
     <TouchableOpacity
       onPress={onOpen}
+      hitSlop={{ top: Spacing.sm, bottom: Spacing.sm }}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -300,7 +311,12 @@ function FilterControls({
     marginBottom: Spacing.sm,
   };
 
-  const chipRow = { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: Spacing.sm };
+  const chipRow = {
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    rowGap: CHIP_ROW_GAP,
+    columnGap: CHIP_COLUMN_GAP,
+  };
 
   function toggle<T>(arr: T[], val: T): T[] {
     return arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val];
@@ -310,9 +326,7 @@ function FilterControls({
     <View style={{ gap: Spacing.xl }}>
       <View>
         <Text style={sectionLabel}>Sort By</Text>
-        <View
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-        >
+        <View style={{ flexDirection: 'row', alignItems: 'stretch' }}>
           <View style={{ flex: 1 }}>
             <SegmentedControl
               options={sortOptions}
@@ -324,13 +338,15 @@ function FilterControls({
             onPress={() =>
               onChange({ ...filters, sortOrder: filters.sortOrder === 'asc' ? 'desc' : 'asc' })
             }
+            hitSlop={{ top: Spacing.sm, bottom: Spacing.sm }}
             style={{
+              justifyContent: 'center',
               backgroundColor: colors.surfaceAlt,
               borderRadius: radius.md,
+              borderCurve: 'continuous',
               borderWidth: 1,
               borderColor: colors.border,
               paddingHorizontal: Spacing.md,
-              paddingVertical: Spacing.sm,
               marginLeft: Spacing.sm,
             }}
           >
@@ -430,6 +446,7 @@ function FilterControls({
       <View style={{ flexDirection: 'row', gap: Spacing.md, paddingTop: Spacing.sm }}>
         <TouchableOpacity
           onPress={() => onChange(DEFAULT_COURSE_FILTERS)}
+          hitSlop={Spacing.xs}
           style={{
             flex: 1,
             paddingVertical: Spacing.md,
@@ -451,6 +468,7 @@ function FilterControls({
         </TouchableOpacity>
         <TouchableOpacity
           onPress={onDone}
+          hitSlop={Spacing.xs}
           style={{
             flex: 1,
             paddingVertical: Spacing.md,

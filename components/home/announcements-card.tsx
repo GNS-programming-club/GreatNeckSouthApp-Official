@@ -77,7 +77,7 @@ export default function AnnouncementsCard() {
             onPress={retryAnnouncements}
             accessibilityRole="button"
             accessibilityLabel="Try loading announcements again"
-            hitSlop={{ top: Spacing.md, bottom: Spacing.md, left: Spacing.sm, right: Spacing.sm }}
+            hitSlop={{ top: Spacing.lg, bottom: Spacing.lg, left: Spacing.sm, right: Spacing.sm }}
             style={styles.retryButton}
           >
             <Text style={styles.toggle}>Try again</Text>
@@ -89,7 +89,7 @@ export default function AnnouncementsCard() {
         <View style={styles.list}>
           {visibleItems.map((item) => (
             <View key={item.id} style={styles.itemRow}>
-              <ListMarker style={styles.marker} />
+              <ListMarker style={item.club ? styles.markerBesideClub : styles.marker} />
               <View style={styles.itemBody}>
                 {item.club ? <Text style={styles.club}>{item.club}</Text> : null}
                 {item.title ? <Text style={styles.itemTitle}>{item.title}</Text> : null}
@@ -108,7 +108,12 @@ export default function AnnouncementsCard() {
       {hiddenCount > 0 ? (
         <TouchableOpacity
           onPress={() => setIsExpanded((value) => !value)}
-          hitSlop={8}
+          hitSlop={{
+            top: Spacing.xl,
+            bottom: HALF_CARD_GAP,
+            left: Spacing.sm,
+            right: Spacing.sm,
+          }}
           accessibilityRole="button"
         >
           <Text style={styles.toggle}>
@@ -131,7 +136,12 @@ export default function AnnouncementsCard() {
                   toast.show("Couldn't open the deck", 'alert-circle')
                 )
               }
-              hitSlop={8}
+              hitSlop={{
+                top: HALF_CARD_GAP,
+                bottom: Spacing.xl,
+                left: Spacing.sm,
+                right: Spacing.sm,
+              }}
               accessibilityRole="link"
               style={styles.deckLink}
             >
@@ -151,10 +161,13 @@ export default function AnnouncementsCard() {
   );
 }
 
+const CARD_GAP = Spacing.md;
+const HALF_CARD_GAP = CARD_GAP / 2;
+
 const createStyles = (colors: (typeof Colors)['light']) =>
   StyleSheet.create({
     card: {
-      gap: Spacing.md,
+      gap: CARD_GAP,
     },
     labelRow: {
       flexDirection: 'row',
@@ -177,6 +190,9 @@ const createStyles = (colors: (typeof Colors)['light']) =>
     },
     marker: {
       marginTop: 7,
+    },
+    markerBesideClub: {
+      marginTop: Spacing.xs,
     },
     itemBody: {
       flex: 1,
@@ -211,7 +227,6 @@ const createStyles = (colors: (typeof Colors)['light']) =>
     },
     retryButton: {
       alignSelf: 'flex-start',
-      paddingVertical: Spacing.xs,
     },
     footerRow: {
       flexDirection: 'row',

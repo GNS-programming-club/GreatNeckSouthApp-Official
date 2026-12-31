@@ -257,6 +257,5 @@ const createStyles = (colors: (typeof Colors)['light'], radius: RadiusScale) =>
       color: colors.mutedText,
       fontSize: Type.caption.fontSize,
       fontWeight: FontWeight.semibold,
-      paddingHorizontal: Spacing.xs,
     },
   });
