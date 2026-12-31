@@ -1,15 +1,6 @@
 {
-  "generatedAt": "2026-12-30T09:31:40.094Z",
+  "generatedAt": "2026-12-31T06:47:51.487Z",
   "events": [
-    {
-      "id": "6a0cbc27-a916-552c-a104-3f3bdedb6577",
-      "title": "Holiday Brass Tour",
-      "source": "school",
-      "location": null,
-      "allDay": true,
-      "start": "2026-12-23",
-      "end": "2026-12-23"
-    },
     {
       "id": "b38999ba-314b-5675-8edd-69a303474229",
       "title": "SCHOOLS CLOSED - Holiday Recess",
