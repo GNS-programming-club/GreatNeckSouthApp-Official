@@ -1,5 +1,13 @@
 import { Image } from 'expo-image';
-import React, { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import React, {
+  forwardRef,
+  useEffect,
+  useEffectEvent,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Image as RNImage,
   StyleSheet,
@@ -10,28 +18,44 @@ import {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
+  Easing,
   useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import MapSpotlight from '@/components/map/map-spotlight';
 import type { MapSpotlightTarget, MapViewportValues, ScaleBound } from '@/components/map/map-types';
 import { Colors, Motion, Radii, type RadiusScale } from '@/constants/theme';
 import { useTheme } from '@/contexts/theme-context';
 import {
+  glideDuration,
+  glidePosition,
+  glideVelocity,
+  isVisiblyGliding,
+  softenFlick,
+  type AxisGlide,
+} from '@/lib/map-glide';
+import {
   MAX_SCALE,
   MIN_SCALE,
   clampViewport,
+  dragViewport,
   fitAll,
   fitImage,
   focusOnBox,
+  pinchViewport,
+  scaleAround,
+  translateRanges,
+  uncoversMap,
   zoomAround,
   zoomStep,
   type Box,
+  type Displacement,
   type Insets,
   type MapFrame,
   type Viewport,
@@ -54,6 +78,12 @@ const MAP_TAP_MAX_DURATION_MS = 250;
 const MAP_TAP_MAX_TRAVEL = 10;
 
 type TouchStart = { x: number; y: number; timestamp: number };
+
+type Glide = { x: AxisGlide; y: AxisGlide };
+
+type SettledView = { viewport: Viewport; focusedBox: Box | null };
+
+type Surroundings = { frame: MapFrame | null; obscured: Insets };
 
 export type MapStageHandle = {
   zoom: (direction: ZoomDirection) => void;
@@ -83,6 +113,12 @@ const MapStage = forwardRef<MapStageHandle, MapStageProps>(
     const scale = useSharedValue(MIN_SCALE);
     const translateX = useSharedValue(0);
     const translateY = useSharedValue(0);
+    const glide = useSharedValue<Glide | null>(null);
+    const glideElapsed = useSharedValue(0);
+    const needsRelease = useSharedValue(false);
+    const settledView = useSharedValue<SettledView | null>(null);
+    const lastSurroundings = useRef<Surroundings | null>(null);
+    const didCatchGlide = useRef(false);
     const viewport: MapViewportValues = { scale, translateX, translateY };
 
     const readViewport = (): Viewport => {
@@ -99,8 +135,19 @@ const MapStage = forwardRef<MapStageHandle, MapStageProps>(
       translateY.set(target.translateY);
     };
 
-    const animateViewport = (target: Viewport) => {
+    const stopGlide = () => {
       'worklet';
+
+      glide.set(null);
+      cancelAnimation(glideElapsed);
+    };
+
+    const animateViewport = (target: Viewport, focusedBox: Box | null = null) => {
+      'worklet';
+
+      stopGlide();
+      needsRelease.set(false);
+      settledView.set({ viewport: target, focusedBox });
 
       if (reduceMotion) {
         applyViewport(target);
@@ -119,17 +166,114 @@ const MapStage = forwardRef<MapStageHandle, MapStageProps>(
       cancelAnimation(scale);
       cancelAnimation(translateX);
       cancelAnimation(translateY);
+      stopGlide();
+    };
+
+    const followFingers = () => {
+      'worklet';
+
+      needsRelease.set(true);
+      settledView.set(null);
+    };
+
+    const releaseViewport = (velocity: Displacement) => {
+      'worklet';
+
+      needsRelease.set(false);
+
+      if (!frame) return;
+
+      const current = readViewport();
+
+      if (reduceMotion) {
+        applyViewport(clampViewport(current, frame, obscured));
+
+        return;
+      }
+
+      const range = translateRanges(current.scale, frame, obscured);
+      const nextGlide = {
+        x: { start: current.translateX, velocity: velocity.x, ...range.x },
+        y: { start: current.translateY, velocity: velocity.y, ...range.y },
+      };
+      const duration = Math.max(glideDuration(nextGlide.x), glideDuration(nextGlide.y));
+
+      if (duration === 0) return;
+
+      glide.set(nextGlide);
+      glideElapsed.set(0);
+      glideElapsed.set(
+        withTiming(duration, { duration, easing: Easing.linear }, (finished) => {
+          if (!finished) return;
+
+          translateX.set(glidePosition(nextGlide.x, duration));
+          translateY.set(glidePosition(nextGlide.y, duration));
+          glide.set(null);
+        })
+      );
+    };
+
+    const resettleViewport = (isMapUncovered: boolean) => {
+      'worklet';
+
+      if (!frame || needsRelease.get()) return;
+
+      const settled = settledView.get();
+
+      if (settled?.focusedBox && spotlight) {
+        animateViewport(focusOnBox(settled.focusedBox, frame, obscured), settled.focusedBox);
+
+        return;
+      }
+
+      if (!isMapUncovered) return;
+
+      if (settled) {
+        animateViewport(clampViewport(settled.viewport, frame, obscured));
+
+        return;
+      }
+
+      const currentGlide = glide.get();
+      const elapsed = glideElapsed.get();
+      const velocity = currentGlide
+        ? { x: glideVelocity(currentGlide.x, elapsed), y: glideVelocity(currentGlide.y, elapsed) }
+        : { x: 0, y: 0 };
+
+      stopGlide();
+      releaseViewport(velocity);
+    };
+
+    const handleSurroundingsChange = useEffectEvent((next: Surroundings) => {
+      const previous = lastSurroundings.current;
+
+      lastSurroundings.current = next;
+
+      if (!previous?.frame) return;
+
+      const isMapUncovered =
+        previous.frame !== next.frame || uncoversMap(previous.obscured, next.obscured);
+
+      scheduleOnUI(resettleViewport, isMapUncovered);
+    });
+
+    useEffect(() => {
+      handleSurroundingsChange({ frame, obscured });
+    }, [frame, obscured]);
+
+    const markGlideCaught = () => {
+      didCatchGlide.current = true;
     };
 
     useImperativeHandle(ref, () => ({
       zoom: (direction) => {
-        if (frame) animateViewport(zoomStep(readViewport(), direction, frame));
+        if (frame) animateViewport(zoomStep(readViewport(), direction, frame, obscured));
       },
       fit: () => {
         if (frame) animateViewport(fitAll(frame, obscured));
       },
       focus: (box) => {
-        if (frame) animateViewport(focusOnBox(box, frame, obscured));
+        if (frame) animateViewport(focusOnBox(box, frame, obscured), box);
       },
     }));
 
@@ -150,6 +294,18 @@ const MapStage = forwardRef<MapStageHandle, MapStageProps>(
       }
     );
 
+    useAnimatedReaction(
+      () => glideElapsed.get(),
+      (elapsed) => {
+        const currentGlide = glide.get();
+
+        if (!currentGlide) return;
+
+        translateX.set(glidePosition(currentGlide.x, elapsed));
+        translateY.set(glidePosition(currentGlide.y, elapsed));
+      }
+    );
+
     const handleLayout = (event: LayoutChangeEvent) => {
       const { width, height } = event.nativeEvent.layout;
       const stage = { width, height };
@@ -167,37 +323,64 @@ const MapStage = forwardRef<MapStageHandle, MapStageProps>(
     };
 
     const panGesture = Gesture.Pan()
+      .onBegin(() => {
+        const currentGlide = glide.get();
+
+        if (!currentGlide) return;
+
+        const elapsed = glideElapsed.get();
+
+        stopGlide();
+        needsRelease.set(true);
+
+        if (
+          isVisiblyGliding(currentGlide.x, elapsed) ||
+          isVisiblyGliding(currentGlide.y, elapsed)
+        ) {
+          scheduleOnRN(markGlideCaught);
+        }
+      })
       .onStart(() => {
         stopViewportAnimation();
+        followFingers();
         scheduleOnRN(onGestureStart);
       })
       .onChange((event) => {
         if (!frame) return;
 
-        const current = readViewport();
-
+        followFingers();
         applyViewport(
-          clampViewport(
-            {
-              scale: current.scale,
-              translateX: current.translateX + event.changeX,
-              translateY: current.translateY + event.changeY,
-            },
-            frame
-          )
+          dragViewport(readViewport(), { x: event.changeX, y: event.changeY }, frame, obscured)
+        );
+      })
+      .onFinalize((event, didSucceed) => {
+        if (!needsRelease.get()) return;
+
+        releaseViewport(
+          didSucceed ? softenFlick({ x: event.velocityX, y: event.velocityY }) : { x: 0, y: 0 }
         );
       });
 
     const pinchGesture = Gesture.Pinch()
       .onStart(() => {
         stopViewportAnimation();
+        followFingers();
         scheduleOnRN(onGestureStart);
       })
       .onChange((event) => {
         if (!frame) return;
 
+        const current = readViewport();
+        const focalPoint = { x: event.focalX, y: event.focalY };
+
+        followFingers();
         applyViewport(
-          zoomAround(readViewport(), event.scaleChange, { x: event.focalX, y: event.focalY }, frame)
+          pinchViewport(
+            current,
+            scaleAround(current, event.scaleChange, focalPoint, frame),
+            frame,
+            obscured
+          )
         );
       });
 
@@ -216,7 +399,7 @@ const MapStage = forwardRef<MapStageHandle, MapStageProps>(
         }
 
         animateViewport(
-          zoomAround(current, DOUBLE_TAP_ZOOM_FACTOR, { x: event.x, y: event.y }, frame)
+          zoomAround(current, DOUBLE_TAP_ZOOM_FACTOR, { x: event.x, y: event.y }, frame, obscured)
         );
       });
 
@@ -233,10 +416,12 @@ const MapStage = forwardRef<MapStageHandle, MapStageProps>(
 
     const handleTouchEnd = (event: GestureResponderEvent) => {
       const start = tapStart.current;
+      const wasCatchingGlide = didCatchGlide.current;
 
       tapStart.current = null;
+      didCatchGlide.current = false;
 
-      if (!start) return;
+      if (!start || wasCatchingGlide) return;
 
       const { pageX, pageY, timestamp } = event.nativeEvent;
       const travel = Math.hypot(pageX - start.x, pageY - start.y);
@@ -262,6 +447,7 @@ const MapStage = forwardRef<MapStageHandle, MapStageProps>(
         onTouchEnd={handleTouchEnd}
         onTouchCancel={() => {
           tapStart.current = null;
+          didCatchGlide.current = false;
         }}
       >
         <GestureDetector gesture={composedGesture}>

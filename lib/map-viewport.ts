@@ -2,6 +2,8 @@ export type Size = { width: number; height: number };
 
 export type Point = { x: number; y: number };
 
+export type Displacement = { x: number; y: number };
+
 export type Box = { x: number; y: number; width: number; height: number };
 
 export type Insets = { top: number; right: number; bottom: number; left: number };
@@ -20,16 +22,53 @@ export const ZOOM_STEP_FACTOR = 2;
 
 export const FOCUS_PADDING = 48;
 
+const EDGE_RESISTANCE = 0.55;
+
 function clamp(value: number, min: number, max: number) {
   'worklet';
 
   return Math.min(Math.max(value, min), max);
 }
 
-function translateLimit(fittedLength: number, scale: number, stageLength: number) {
+export type TranslateRange = { min: number; max: number };
+
+function translateRange(
+  fittedLength: number,
+  scale: number,
+  stageLength: number,
+  obscuredStart: number,
+  obscuredEnd: number
+): TranslateRange {
   'worklet';
 
-  return Math.abs(fittedLength * scale - stageLength) / 2;
+  const overhang = (fittedLength * scale - stageLength) / 2;
+  const startEdgesMeet = overhang + obscuredStart;
+  const endEdgesMeet = -overhang - obscuredEnd;
+
+  return {
+    min: Math.min(startEdgesMeet, endEdgesMeet),
+    max: Math.max(startEdgesMeet, endEdgesMeet),
+  };
+}
+
+export function translateRanges(scale: number, frame: MapFrame, obscured: Insets) {
+  'worklet';
+
+  const { stage, fitted } = frame;
+
+  return {
+    x: translateRange(fitted.width, scale, stage.width, obscured.left, obscured.right),
+    y: translateRange(fitted.height, scale, stage.height, obscured.top, obscured.bottom),
+  };
+}
+
+export function uncoversMap(previous: Insets, next: Insets): boolean {
+  return (
+    next.top < previous.top ||
+    next.bottom < previous.bottom ||
+    next.left < previous.left ||
+    next.right < previous.right
+  );
 }
 
 export function fitImage(stage: Size, image: Size): Size | null {
@@ -42,17 +81,88 @@ export function fitImage(stage: Size, image: Size): Size | null {
   return { width: image.width * scale, height: image.height * scale };
 }
 
-export function clampViewport(viewport: Viewport, frame: MapFrame): Viewport {
+export function clampViewport(viewport: Viewport, frame: MapFrame, obscured: Insets): Viewport {
   'worklet';
 
   const scale = clamp(viewport.scale, MIN_SCALE, MAX_SCALE);
-  const limitX = translateLimit(frame.fitted.width, scale, frame.stage.width);
-  const limitY = translateLimit(frame.fitted.height, scale, frame.stage.height);
+  const range = translateRanges(scale, frame, obscured);
 
   return {
     scale,
-    translateX: clamp(viewport.translateX, -limitX, limitX),
-    translateY: clamp(viewport.translateY, -limitY, limitY),
+    translateX: clamp(viewport.translateX, range.x.min, range.x.max),
+    translateY: clamp(viewport.translateY, range.y.min, range.y.max),
+  };
+}
+
+function clampWithoutJump(
+  proposed: number,
+  proposedRange: TranslateRange,
+  current: number,
+  currentRange: TranslateRange
+) {
+  'worklet';
+
+  const excess = current - clamp(current, currentRange.min, currentRange.max);
+
+  return clamp(
+    proposed,
+    proposedRange.min + Math.min(excess, 0),
+    proposedRange.max + Math.max(excess, 0)
+  );
+}
+
+export function pinchViewport(
+  current: Viewport,
+  proposed: Viewport,
+  frame: MapFrame,
+  obscured: Insets
+): Viewport {
+  'worklet';
+
+  const scale = clamp(proposed.scale, MIN_SCALE, MAX_SCALE);
+  const currentRange = translateRanges(current.scale, frame, obscured);
+  const range = translateRanges(scale, frame, obscured);
+
+  return {
+    scale,
+    translateX: clampWithoutJump(proposed.translateX, range.x, current.translateX, currentRange.x),
+    translateY: clampWithoutJump(proposed.translateY, range.y, current.translateY, currentRange.y),
+  };
+}
+
+function dragAgainstEdge(
+  current: number,
+  change: number,
+  range: TranslateRange,
+  stageLength: number
+) {
+  'worklet';
+
+  const roomBeforeEdge =
+    change > 0 ? Math.max(range.max - current, 0) : Math.min(range.min - current, 0);
+  const freeChange =
+    change > 0 ? Math.min(change, roomBeforeEdge) : Math.max(change, roomBeforeEdge);
+  const position = current + freeChange;
+  const distancePastEdge = Math.abs(position - clamp(position, range.min, range.max));
+  const remainingStretch = Math.max(1 - distancePastEdge / stageLength, 0);
+
+  return position + (change - freeChange) * EDGE_RESISTANCE * remainingStretch ** 2;
+}
+
+export function dragViewport(
+  current: Viewport,
+  change: Displacement,
+  frame: MapFrame,
+  obscured: Insets
+): Viewport {
+  'worklet';
+
+  const range = translateRanges(current.scale, frame, obscured);
+
+  return {
+    scale: current.scale,
+    translateX: dragAgainstEdge(current.translateX, change.x, range.x, frame.stage.width),
+    translateY: dragAgainstEdge(current.translateY, change.y, range.y, frame.stage.height),
   };
 }
 
@@ -76,7 +186,8 @@ export function fitAll(frame: MapFrame, obscured: Insets): Viewport {
       translateX: center.x - frame.stage.width / 2,
       translateY: center.y - frame.stage.height / 2,
     },
-    frame
+    frame,
+    obscured
   );
 }
 
@@ -110,11 +221,12 @@ export function focusOnBox(
       translateY:
         target.y - frame.stage.height / 2 - scale * (boxCenterY - frame.fitted.height / 2),
     },
-    frame
+    frame,
+    obscured
   );
 }
 
-export function zoomAround(
+export function scaleAround(
   viewport: Viewport,
   factor: number,
   anchor: Point,
@@ -127,27 +239,36 @@ export function zoomAround(
   const anchorX = anchor.x - frame.stage.width / 2;
   const anchorY = anchor.y - frame.stage.height / 2;
 
-  return clampViewport(
-    {
-      scale,
-      translateX: anchorX - (anchorX - viewport.translateX) * appliedFactor,
-      translateY: anchorY - (anchorY - viewport.translateY) * appliedFactor,
-    },
-    frame
-  );
+  return {
+    scale,
+    translateX: anchorX - (anchorX - viewport.translateX) * appliedFactor,
+    translateY: anchorY - (anchorY - viewport.translateY) * appliedFactor,
+  };
 }
 
-export function zoomStep(viewport: Viewport, direction: ZoomDirection, frame: MapFrame): Viewport {
+export function zoomAround(
+  viewport: Viewport,
+  factor: number,
+  anchor: Point,
+  frame: MapFrame,
+  obscured: Insets
+): Viewport {
+  'worklet';
+
+  return clampViewport(scaleAround(viewport, factor, anchor, frame), frame, obscured);
+}
+
+export function zoomStep(
+  viewport: Viewport,
+  direction: ZoomDirection,
+  frame: MapFrame,
+  obscured: Insets
+): Viewport {
   'worklet';
 
   const factor = direction === 'in' ? ZOOM_STEP_FACTOR : 1 / ZOOM_STEP_FACTOR;
 
-  return zoomAround(
-    viewport,
-    factor,
-    { x: frame.stage.width / 2, y: frame.stage.height / 2 },
-    frame
-  );
+  return zoomAround(viewport, factor, visibleCenter(frame, obscured), frame, obscured);
 }
 
 export function projectBox(box: Box, viewport: Viewport, frame: MapFrame): Box {
