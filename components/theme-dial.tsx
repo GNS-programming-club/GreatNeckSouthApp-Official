@@ -1,6 +1,5 @@
-import { Canvas, LinearGradient, Path, Rect, Skia, vec } from '@shopify/react-native-skia';
 import React, { useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -16,13 +15,13 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Colors, FontWeight, LineHeight, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/contexts/theme-context';
 import { centeredIndexAt } from '@/lib/dial-index';
-import { litDitherCells } from '@/lib/dither';
+import { ditherRowGradients } from '@/lib/dither';
 import { tickSelection } from '@/lib/haptics';
 import { THEME_IDS, THEMES, type ThemeId } from '@/lib/theme-catalog';
 import { drawsPixelIcons } from '@/lib/pixel-icons';
 import {
   easedGradientOf,
-  type SmoothGradient,
+  gradientImageOf,
   type SwatchGradient,
   swatchGradientFor,
   swatchRingColor,
@@ -44,14 +43,19 @@ const SWATCH_GRADIENTS = Object.fromEntries(
   THEME_IDS.map((id) => [id, swatchGradientFor(THEMES[id])])
 ) as Record<ThemeId, SwatchGradient>;
 
-const AUTO_SWATCH_GRADIENT = easedGradientOf(
-  SWATCH_GRADIENTS.dark.deep,
-  SWATCH_GRADIENTS.light.deep,
-  SWATCH_GRADIENTS.light.glow
+const AUTO_SWATCH_IMAGE = gradientImageOf(
+  easedGradientOf(
+    SWATCH_GRADIENTS.dark.deep,
+    SWATCH_GRADIENTS.light.deep,
+    SWATCH_GRADIENTS.light.glow
+  )
 );
-const THEME_SWATCH_GRADIENTS = Object.fromEntries(
-  THEME_IDS.map((id) => [id, easedGradientOf(SWATCH_GRADIENTS[id].deep, SWATCH_GRADIENTS[id].glow)])
-) as Record<ThemeId, SmoothGradient>;
+const THEME_SWATCH_IMAGES = Object.fromEntries(
+  THEME_IDS.map((id) => [
+    id,
+    gradientImageOf(easedGradientOf(SWATCH_GRADIENTS[id].deep, SWATCH_GRADIENTS[id].glow)),
+  ])
+) as Record<ThemeId, string>;
 const DITHER_CELL_SIZE = 4;
 
 const VISIBLE_ITEMS = 4;
@@ -189,7 +193,8 @@ function DialItem({
   ringColor,
   onPress,
 }: DialItemProps) {
-  const swatchSize = itemWidth - SWATCH_INSET * 2;
+  const swatchSize = PixelRatio.roundToNearestPixel(itemWidth - SWATCH_INSET * 2);
+  const ringWidth = isApplied ? APPLIED_RING_WIDTH : 1;
 
   const arcStyle = useAnimatedStyle(() => {
     const inputRange = NEIGHBOR_STEPS.map((step) => (index + step) * itemWidth);
@@ -210,6 +215,7 @@ function DialItem({
 
   return (
     <Animated.View
+      needsOffscreenAlphaCompositing
       style={[{ width: itemWidth, height: itemWidth, padding: SWATCH_INSET }, arcStyle]}
     >
       <Pressable
@@ -217,79 +223,93 @@ function DialItem({
         accessibilityLabel={`${option.title} theme`}
         accessibilityState={{ selected: isApplied }}
         onPress={onPress}
-        style={[
-          dialStyles.ring,
-          {
-            width: swatchSize,
-            height: swatchSize,
-            borderRadius: swatchSize / 2,
-            borderColor: ringColor,
-            borderWidth: isApplied ? APPLIED_RING_WIDTH : 1,
-          },
-        ]}
+        style={{ width: swatchSize, height: swatchSize }}
       >
-        <Swatch mode={option.mode} size={swatchSize} />
+        <RingedSwatch
+          mode={option.mode}
+          size={swatchSize}
+          ringColor={ringColor}
+          ringWidth={ringWidth}
+        />
       </Pressable>
     </Animated.View>
   );
 }
 
-function Swatch({ mode, size }: { mode: ThemeMode; size: number }) {
-  if (mode === 'auto') {
-    return <SmoothSwatch gradient={AUTO_SWATCH_GRADIENT} size={size} />;
-  }
+type RingedSwatchProps = {
+  mode: ThemeMode;
+  size: number;
+  ringColor: string;
+  ringWidth: number;
+};
 
-  if (drawsPixelIcons(mode)) {
+function RingedSwatch({ mode, size, ringColor, ringWidth }: RingedSwatchProps) {
+  const fillInset = PixelRatio.roundToNearestPixel(ringWidth / 2);
+  const fillSize = size - fillInset * 2;
+
+  return (
+    <>
+      <View
+        style={[
+          dialStyles.fill,
+          {
+            top: fillInset,
+            left: fillInset,
+            width: fillSize,
+            height: fillSize,
+            borderRadius: fillSize / 2,
+          },
+        ]}
+      >
+        <Swatch mode={mode} size={fillSize} />
+      </View>
+      <View
+        style={[
+          dialStyles.ring,
+          { borderRadius: size / 2, borderWidth: ringWidth, borderColor: ringColor },
+        ]}
+      />
+    </>
+  );
+}
+
+function Swatch({ mode, size }: { mode: ThemeMode; size: number }) {
+  if (mode !== 'auto' && drawsPixelIcons(mode)) {
     return <DitheredSwatch gradient={SWATCH_GRADIENTS[mode]} size={size} />;
   }
 
-  return <SmoothSwatch gradient={THEME_SWATCH_GRADIENTS[mode]} size={size} />;
-}
+  const backgroundImage = mode === 'auto' ? AUTO_SWATCH_IMAGE : THEME_SWATCH_IMAGES[mode];
 
-function SmoothSwatch({ gradient, size }: { gradient: SmoothGradient; size: number }) {
-  return (
-    <Canvas style={{ width: size, height: size }}>
-      <Rect x={0} y={0} width={size} height={size}>
-        <LinearGradient
-          start={vec(0, size)}
-          end={vec(size, 0)}
-          colors={gradient.colors}
-          positions={gradient.positions}
-        />
-      </Rect>
-    </Canvas>
-  );
+  return <View style={[StyleSheet.absoluteFill, { backgroundImage }]} />;
 }
 
 function DitheredSwatch({ gradient, size }: { gradient: SwatchGradient; size: number }) {
   const cellsPerSide = Math.ceil(size / DITHER_CELL_SIZE);
-  const litPath = useMemo(() => {
-    const builder = Skia.PathBuilder.Make();
-
-    litDitherCells(cellsPerSide).forEach((cell) => {
-      builder.addRect(
-        Skia.XYWHRect(
-          cell.column * DITHER_CELL_SIZE,
-          cell.row * DITHER_CELL_SIZE,
-          DITHER_CELL_SIZE,
-          DITHER_CELL_SIZE
-        )
-      );
-    });
-
-    return builder.detach();
-  }, [cellsPerSide]);
+  const rowGradients = ditherRowGradients(cellsPerSide, DITHER_CELL_SIZE, gradient);
 
   return (
-    <Canvas style={{ width: size, height: size }}>
-      <Rect x={0} y={0} width={size} height={size} color={gradient.deep} />
-      <Path path={litPath} color={gradient.glow} />
-    </Canvas>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: gradient.deep }]}>
+      {rowGradients.map((backgroundImage, row) => (
+        <View
+          key={row}
+          style={{
+            width: cellsPerSide * DITHER_CELL_SIZE,
+            height: DITHER_CELL_SIZE,
+            backgroundImage,
+          }}
+        />
+      ))}
+    </View>
   );
 }
 
 const dialStyles = StyleSheet.create({
+  fill: {
+    position: 'absolute',
+    overflow: 'hidden',
+  },
   ring: {
+    ...StyleSheet.absoluteFill,
     overflow: 'hidden',
   },
 });

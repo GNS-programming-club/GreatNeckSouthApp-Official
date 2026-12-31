@@ -111,6 +111,12 @@ export function easedGradientOf(...anchors: string[]): SmoothGradient {
   return { colors, positions };
 }
 
+export function gradientImageOf({ colors, positions }: SmoothGradient) {
+  const stops = colors.map((color, index) => `${color} ${positions[index] * 100}%`);
+
+  return `linear-gradient(45deg, ${stops.join(', ')})`;
+}
+
 function softMeshColors(theme: ThemeDefinition, isReadable: ReadabilityCheck): MeshColors {
   const { palette } = theme;
   const { base, counterpart } = canvasEndsOf(theme);

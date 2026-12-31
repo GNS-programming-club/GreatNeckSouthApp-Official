@@ -6,6 +6,7 @@ import { THEME_IDS, THEMES } from './theme-catalog.ts';
 import { perceptualDistance, toOklch } from './oklch.ts';
 import {
   easedGradientOf,
+  gradientImageOf,
   meshColorsFor,
   swatchGradientFor,
   swatchRingColor,
@@ -127,4 +128,13 @@ test('blends a faint cream into a vivid blue without a jump at the cream end', (
   const { colors } = easedGradientOf('#141A8C', '#F3E7CC');
 
   assert.ok(perceptualDistance(colors[11], colors[12]) < perceptualDistance(colors[5], colors[6]));
+});
+
+test('a swatch gradient runs from the bottom-left corner to the top-right corner', () => {
+  const gradient = { colors: ['#000000', '#888888', '#FFFFFF'], positions: [0, 0.5, 1] };
+
+  assert.equal(
+    gradientImageOf(gradient),
+    'linear-gradient(45deg, #000000 0%, #888888 50%, #FFFFFF 100%)'
+  );
 });

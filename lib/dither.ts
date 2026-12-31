@@ -6,6 +6,8 @@ const BAYER_MATRIX = [
 ];
 const BAYER_LEVELS = 16;
 
+export type DitherColors = { glow: string; deep: string };
+
 export type DitherCell = { column: number; row: number };
 
 function brightnessAt(column: number, row: number, cellsPerSide: number) {
@@ -28,4 +30,24 @@ export function litDitherCells(cellsPerSide: number): DitherCell[] {
   }
 
   return cells;
+}
+
+export function ditherRowGradients(
+  cellsPerSide: number,
+  cellSize: number,
+  { glow, deep }: DitherColors
+): string[] {
+  const litCells = new Set(
+    litDitherCells(cellsPerSide).map(({ column, row }) => `${column},${row}`)
+  );
+
+  return Array.from({ length: cellsPerSide }, (_, row) => {
+    const stops = Array.from({ length: cellsPerSide }, (_, column) => {
+      const color = litCells.has(`${column},${row}`) ? glow : deep;
+
+      return `${color} ${column * cellSize}px, ${color} ${(column + 1) * cellSize}px`;
+    });
+
+    return `linear-gradient(90deg, ${stops.join(', ')})`;
+  });
 }
