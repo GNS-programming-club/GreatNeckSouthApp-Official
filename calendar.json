@@ -1,24 +1,6 @@
 {
-  "generatedAt": "2026-12-31T06:47:51.487Z",
+  "generatedAt": "2027-01-01T11:24:49.923Z",
   "events": [
-    {
-      "id": "b38999ba-314b-5675-8edd-69a303474229",
-      "title": "SCHOOLS CLOSED - Holiday Recess",
-      "source": "district",
-      "location": null,
-      "allDay": true,
-      "start": "2026-12-24",
-      "end": "2026-12-24"
-    },
-    {
-      "id": "f8d656d2-86f1-521a-99c4-10e2bf977762",
-      "title": "Christmas Eve",
-      "source": "holiday",
-      "location": null,
-      "allDay": true,
-      "start": "2026-12-24",
-      "end": "2026-12-24"
-    },
     {
       "id": "116d9647-e96a-5a2f-ba9e-6537b2c68e99",
       "title": "SCHOOLS CLOSED - Holiday Recess",
