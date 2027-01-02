@@ -1,24 +1,6 @@
 {
-  "generatedAt": "2027-01-01T11:24:49.923Z",
+  "generatedAt": "2027-01-02T07:54:35.009Z",
   "events": [
-    {
-      "id": "116d9647-e96a-5a2f-ba9e-6537b2c68e99",
-      "title": "SCHOOLS CLOSED - Holiday Recess",
-      "source": "district",
-      "location": null,
-      "allDay": true,
-      "start": "2026-12-25",
-      "end": "2026-12-25"
-    },
-    {
-      "id": "882fee92-5ef8-520b-a007-4a2165181d2b",
-      "title": "Christmas Day",
-      "source": "holiday",
-      "location": null,
-      "allDay": true,
-      "start": "2026-12-25",
-      "end": "2026-12-25"
-    },
     {
       "id": "20e32504-bcd6-57df-8dc1-2f1e3768e991",
       "title": "Kwanzaa begins",
